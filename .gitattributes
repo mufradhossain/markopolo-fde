@@ -1,0 +1,8 @@
+# Store text with LF line endings everywhere, so that a checkout is identical on
+# Windows, Linux and the CI runner.
+* text=auto eol=lf
+
+# The client's payment provider must stay byte for byte identical to the file they
+# sent. A test pins its SHA-256, so git must never touch its line endings.
+# (Without this rule, a Windows checkout with core.autocrlf=true rewrites the file.)
+vendor/mock_payments.py -text

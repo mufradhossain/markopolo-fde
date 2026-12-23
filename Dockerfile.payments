@@ -1,0 +1,11 @@
+# The client's payment provider, delivered as mock_payments.py and not changed.
+# A test pins the file's SHA-256: see tests/test_vendor_unchanged.py.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin payments
+WORKDIR /srv
+COPY --chown=payments:payments vendor/mock_payments.py ./mock_payments.py
+USER payments
+EXPOSE 9000
+CMD ["python", "mock_payments.py"]

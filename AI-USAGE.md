@@ -1,0 +1,20 @@
+# Use of AI tools
+
+The assignment allows AI coding tools and asks for two things: say which were used, and say where they were wrong.
+
+## Tools used
+
+| Tool | Used for |
+|---|---|
+| OpenCode agent, running the GLM model from Z.ai | Planning, writing code, tests and the documents in this repository |
+
+The candidate read every line before it was committed and can explain and change any part of it.
+
+## Where the tools were wrong
+
+| # | Date | What the tool said or did | What was wrong | How it was caught | The fix |
+|---|---|---|---|---|---|
+| 1 | 2026-12-22 | Reported the incident as "BDT 16,510 overpaid on BDT 16,510 intended" | The overpayment was right. The intended total was wrong. It is 72,590 | A script that summed every refund in the log | Corrected everywhere. The figures are 72,590 intended and 89,100 issued |
+| 2 | 2026-12-22 | A one-line check reported "1 customer in 1 brand, 0 in two, 0 in three" | PowerShell's `Select-Object -Unique` does not deduplicate objects. The real counts are 8, 16 and 19 | Recomputed with string grouping | The wrong number was never used |
+| 3 | 2026-12-23 | Would have written `actions/checkout@v4` and `actions/setup-python@v5` in the workflow, from memory | Both were two major versions behind | Asked the GitHub API for the current releases before writing the file | Pinned to the current release, by commit |
+| 4 | 2026-12-23 | Would have committed the payment provider's file with no `.gitattributes` rule | The machine has `core.autocrlf=true`, so a later checkout would have rewritten the file's line endings and broken the hash test | Checked the machine's git settings before creating the repository | `vendor/mock_payments.py -text` in `.gitattributes` |

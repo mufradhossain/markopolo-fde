@@ -1,0 +1,80 @@
+# Everything the service needs, on one machine.
+#
+#   Local:    docker compose up --build --detach     -> http://127.0.0.1:8000
+#   Tests:    docker compose run --rm test
+#
+# On the server the same file runs, together with compose.live.yaml, which adds Caddy.
+name: markopolo-fde
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fde}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment or in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fde}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    networks: [backing]
+
+  # The client's payment provider, exactly as delivered (vendor/mock_payments.py).
+  # It is never published. Only the service can reach it.
+  payments:
+    build:
+      context: .
+      dockerfile: Dockerfile.payments
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/refunds?tenant=x', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+    networks: [backing]
+
+  app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-local}
+      PAYMENTS_BASE_URL: http://payments:9000
+    ports:
+      # On this machine only, and only on the loopback address. 8000 is left alone,
+      # because other projects tend to use it; APP_PORT picks a different one.
+      # On the server, Caddy is the single public door.
+      - "127.0.0.1:${APP_PORT:-8765}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backing, egress]
+
+  # Tests and lint, on demand:  docker compose run --rm test [pytest arguments]
+  test:
+    build:
+      context: .
+      target: dev
+    profiles: ["test"]
+    working_dir: /src
+    volumes:
+      - .:/src
+    command: ["pytest", "-q"]
+
+networks:
+  # No route to the internet from the database or the payment provider.
+  backing:
+    internal: true
+  # The service alone can reach the model providers.
+  egress:
+
+volumes:
+  postgres-data:
