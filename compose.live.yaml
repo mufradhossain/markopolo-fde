@@ -1,0 +1,29 @@
+# Server only: Caddy is the single public door on 80 and 443.
+#
+#   docker compose -f compose.yaml -f compose.live.yaml up -d --build
+#
+# The host firewall admits 80 and 443 from Cloudflare's published ranges alone.
+# Caddy serves the Cloudflare origin certificate and proxies to app:8000 over
+# the private egress network. Postgres and the payment mock stay unpublished.
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      DOMAIN: ${DOMAIN:-fde.mufrad.me}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/markopolo/certs:/etc/caddy/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [egress]
+
+volumes:
+  caddy-data:
+  caddy-config:

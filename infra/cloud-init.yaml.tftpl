@@ -1,0 +1,45 @@
+#cloud-config
+# Installs Docker and places the Cloudflare origin certificate on the new server.
+# Model keys and the database password are NOT here; they are placed in
+# /opt/markopolo/app/.env by the operator and stay out of git and Terraform state.
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - ca-certificates
+  - curl
+  - git
+  - unattended-upgrades
+
+users:
+  - name: deploy
+    gecos: Deploy user
+    groups: [sudo, docker]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+disable_root: true
+
+write_files:
+  - path: /opt/markopolo/certs/origin.pem
+    permissions: "0644"
+    owner: root:root
+    content: |
+      ${replace(origin_certificate, "\n", "\n      ")}
+  - path: /opt/markopolo/certs/origin.key
+    permissions: "0600"
+    owner: root:root
+    content: |
+      ${replace(origin_key, "\n", "\n      ")}
+
+runcmd:
+  - mkdir -p /opt/markopolo/app
+  - chown deploy:deploy /opt/markopolo/app
+  - chmod 700 /opt/markopolo/certs
+  - chmod 600 /opt/markopolo/certs/origin.key
+  - systemctl enable --now docker
+  - systemctl enable --now unattended-upgrades
