@@ -6,3 +6,6 @@
 # sent. A test pins its SHA-256, so git must never touch its line endings.
 # (Without this rule, a Windows checkout with core.autocrlf=true rewrites the file.)
 vendor/mock_payments.py -text
+
+# The client's data pack is copied byte for byte, including its CRLF orders.csv.
+data/** -text

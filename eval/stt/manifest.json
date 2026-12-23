@@ -1,0 +1,912 @@
+[
+ {
+  "id": "bangladesh_natural-0000",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.34,
+  "text": "মিশেল ফুকো রচিত প্রথম গ্রন্থটির নাম কী?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 0
+  }
+ },
+ {
+  "id": "bangladesh_natural-0001",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.46,
+  "text": "যৌনসঙ্গমের ঠিক কতদিন পরে কোনো মহিলা গর্ভবতী হন?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 1
+  }
+ },
+ {
+  "id": "bangladesh_natural-0002",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 7.62,
+  "text": "মাদায়েন সালেহ কে আল-হিজর নামক প্রত্নতাত্ত্বিক এলাকাটি কবে আবিষ্কৃত হয়?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 2
+  }
+ },
+ {
+  "id": "bangladesh_natural-0005",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 11.7,
+  "text": "সমুদ্রগুপ্তের মায়ের নাম কী ছিল?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 5
+  }
+ },
+ {
+  "id": "bangladesh_natural-0007",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 6.6,
+  "text": "দেবিকা রাণী চৌধুরীর মায়ের নাম কী?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "bangladesh_natural-0008",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.64,
+  "text": "হিন্দু পুরাণ অনুসারে রামের জন্ম কবে হয়?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 8
+  }
+ },
+ {
+  "id": "bangladesh_natural-0009",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.94,
+  "text": "মানুষের চামড়ার মোট কয়প্রকার রং হয়?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 9
+  }
+ },
+ {
+  "id": "bangladesh_natural-0010",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.82,
+  "text": "দক্ষিণ ভারতের সর্বোচ্চ পর্বত শৃঙ্গ কোনটি?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 10
+  }
+ },
+ {
+  "id": "bangladesh_natural-0012",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.64,
+  "text": "শেখ মুজিবুর রহমানের মোট কয়জন সন্তান ছিল?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 12
+  }
+ },
+ {
+  "id": "bangladesh_natural-0013",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 4.26,
+  "text": "মালদা জেলার বর্তমান জেলা সভাপতি কে?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 13
+  }
+ },
+ {
+  "id": "bangladesh_natural-0014",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 7.26,
+  "text": "মানুষ কোন প্রাণী থেকে বিবর্তিত হয়ে বর্তমান রূপ ধারণ করেছে?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 14
+  }
+ },
+ {
+  "id": "bangladesh_natural-0015",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 8.34,
+  "text": "সাধারণ আপেক্ষিকতা নিয়ে আলবার্ট আইনস্টাইন মোট কত বছর গবেষণা করেন?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 15
+  }
+ },
+ {
+  "id": "bangladesh_natural-0016",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 5.76,
+  "text": "পুরাণ মতে পূর্বজন্মে মনসা কার দ্বারা অভিশপ্ত হন?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 16
+  }
+ },
+ {
+  "id": "bangladesh_natural-0017",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 6.24,
+  "text": "1977 সালে বিশ্ব সিরিজ কাপ কোন দল অর্জন করেন?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 17
+  }
+ },
+ {
+  "id": "bangladesh_natural-0019",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 4.56,
+  "text": "অ্যাপল কোম্পানির সদর দপ্তর কোথায় অবস্থিত?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 19
+  }
+ },
+ {
+  "id": "bangladesh_natural-0020",
+  "group": "bangladesh_natural",
+  "synthetic": false,
+  "seconds": 4.02,
+  "text": "বিশ্বের প্রথম নির্বাক চলচ্চিত্রের নাম কী?",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "svq_bn_bd",
+   "split": "test",
+   "row": 20
+  }
+ },
+ {
+  "id": "common_voice-0000",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 5.69,
+  "text": "এগুলোই তার আন্তর্জাতিক ক্রিকেটের সর্বশেষ খেলা ছিল।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 0
+  }
+ },
+ {
+  "id": "common_voice-0001",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 4.9,
+  "text": "কিন্তু পড়াশোনায় ছোটবেলা থেকেই আগ্রহী ছিলেন তিনি।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 1
+  }
+ },
+ {
+  "id": "common_voice-0002",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 5.26,
+  "text": "সেই ব্রিটিশ আমলে গ্রামের মানুষেরা সৃষ্টি করেছিল গ্রামের নাম।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 2
+  }
+ },
+ {
+  "id": "common_voice-0005",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 7.02,
+  "text": "প্রধানত কবি হলেও, তিনি লিখেছেন করেছেন উপন্যাস এবং নাটক।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 5
+  }
+ },
+ {
+  "id": "common_voice-0006",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 5.87,
+  "text": "এই সময়ে তিনি সম্মিলিত নেতৃত্ব গড়ে তুলতে উদ্যোগী হন।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 6
+  }
+ },
+ {
+  "id": "common_voice-0007",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 6.59,
+  "text": "এরপূর্বে তিনি জাপান বাংলাদেশের রাষ্ট্রদূত ছিলেন।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "common_voice-0008",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 6.12,
+  "text": "তবে এ ভাষার কোন বর্ণমালা নেই।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 8
+  }
+ },
+ {
+  "id": "common_voice-0009",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 4.68,
+  "text": "বঙাইগাঁও জিলা এলাকা নিয়ে গঠিত।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 9
+  }
+ },
+ {
+  "id": "common_voice-0010",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 4.68,
+  "text": "মর্গ্যান ডাবলিনে জন্মগ্রহণ করেন।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 10
+  }
+ },
+ {
+  "id": "common_voice-0011",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 6.95,
+  "text": "স্বাধীনতার পর বহুবার রেলপথটির জন্য দাবি উত্থাপিত হয়েছিল।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 11
+  }
+ },
+ {
+  "id": "common_voice-0012",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 7.78,
+  "text": "এটি একটি আধ্যাত্মিক সম্প্রদায় যাঁরা বেদের শিক্ষা অনুসরণ করার জন্য নিজেদের উৎসর্গ করেন।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 12
+  }
+ },
+ {
+  "id": "common_voice-0013",
+  "group": "common_voice",
+  "synthetic": false,
+  "seconds": 8.75,
+  "text": "এছাড়া আমি এই বিষয়ে সংশ্লিষ্ট ব্যক্তিদের, ঐতিহাসিক স্থানের এবং মসজিদের ছবি এবং ব্যাখ্যা চিত্র সংযোজন করেছি।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cv17_bn",
+   "split": "test",
+   "row": 13
+  }
+ },
+ {
+  "id": "subakko-0001",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 7.35,
+  "text": "⦁ খাদ্য সংরক্ষণের প্রয়োজনীয়তা বর্ণনা করতে পারব ⦁ স্বাস্থ্য রক্ষায় প্রাকৃতিক খাদ্য এবং ফাস্ট ফুডের",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 1
+  }
+ },
+ {
+  "id": "subakko-0005",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 7.57,
+  "text": "ধারা ৫৪ সালিস এর বিধান সম্বলিত আইনের ক্ষেত্রে এই আইনের প্রয়োগ এই আইনের কোন কিছুই",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 5
+  }
+ },
+ {
+  "id": "subakko-0006",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 11.81,
+  "text": "বৃষ্টি পরছে অন্ধকার আরো ঘন হয়ে এল মেয়েটি স্থির দাঁড়িয়ে আদি জুগে সৃষ্টির মুখে প্রথম কথা জেগেছিল জলের ভাষায় হাওয়ার কণ্ঠে",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 6
+  }
+ },
+ {
+  "id": "subakko-0007",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 11.88,
+  "text": "ড. মাহমুদ হাসান প্রমুখ এ বিশ্ববিদ্যালয়কে অগ্রগতির পথে এগিয়ে নিয়ে যান বিশ্ববিদ্যালয় প্রতিষ্ঠালগ্ন থেকে ১৯৫২ সাল পর্যন্ত",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "subakko-0009",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 11.39,
+  "text": "সূচকের পতন ডিএসইর তথ্য বলছে গত ৫ মাসে ডিএসইর প্রধান সূচক ডিএসইএক্স কমেছে মোট ৯৩৭ পয়েন্ট",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 9
+  }
+ },
+ {
+  "id": "subakko-0011",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 5.34,
+  "text": "গত মে মাসে ইরানের সঙ্গে পারমাণবিক চুক্তি থেকে যুক্তরাষ্ট্র নিজেদের প্রত্যাহার করে নেন",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 11
+  }
+ },
+ {
+  "id": "subakko-0013",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 9.93,
+  "text": "নবীনগর থেকে আসা মো. আজহার মিয়া বয়স ৬১ বলেন নামাজ আদায়ে তাঁরা এক দিন আগেই এসেছিলেন মাঠের পাশে আজিমুদ্দিন উচ্চবিদ্যালয়ে তাঁরা রাত যাপন করেন",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 13
+  }
+ },
+ {
+  "id": "subakko-0014",
+  "group": "subakko",
+  "synthetic": false,
+  "seconds": 11.71,
+  "text": "ভদ্রমহিলা ও মহোদয়গণ আমি আপনাদের সাদর স্বাগত জানাই এবং আপনাদের আলোচনা ফলপ্রসূ হোক এ কামনা করি ধন্যবাদ এ এম জহিরুদ্দিন খান",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "subakko",
+   "split": "test",
+   "row": 14
+  }
+ },
+ {
+  "id": "fleurs_india-0001",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 7.92,
+  "text": "সমুদ্রপথে বিশাল সংখ্যায় মানুষ ও বহুল পরিমাণে পণ্য পরিবহনের জন্য জাহাজ ব্যবহার করাটাই সহজ উপায়।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 1
+  }
+ },
+ {
+  "id": "fleurs_india-0003",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 8.94,
+  "text": "\"\"\"এটা বিদায় হতে যাচ্ছে না। এটা কেবল এক অধ্যায়ের শেষ, এবং আরেক অধ্যায়ের শুরু।\"\"\"",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 3
+  }
+ },
+ {
+  "id": "fleurs_india-0005",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 9.3,
+  "text": "তবে পাখির মধ্যে অনেক বিষয় রয়েছে যা এখনও যেগুলোকে ডাইনোসরের মতো দেখায়।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 5
+  }
+ },
+ {
+  "id": "fleurs_india-0006",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 10.62,
+  "text": "এই যন্ত্রটি বাতাসে নড়াচড়া করার মাধ্যমে একজন খেলোয়াড়কে ভিডিও গেমেরমধ্যে তার ক্রিয়াকলাপ ও চলাচল নিয়ন্ত্রন করতে দেবে।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 6
+  }
+ },
+ {
+  "id": "fleurs_india-0007",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 9.84,
+  "text": "বর্তমানে, কেবলমাত্র যে পোকামাকড়গুলো তাদের ডানা পিছনে ভাঁজ করতে পারে না, তা হল, ফড়িং এবং মেফ্লাইস।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "fleurs_india-0008",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 9.9,
+  "text": "কিছু এলাকায় এক মিনিট পানি ফুটানো যথেষ্ট, অন্যান্য এলাকায় কয়েক মিনিট পানি ফুটানোর দরকার হয়।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 8
+  }
+ },
+ {
+  "id": "fleurs_india-0012",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 11.76,
+  "text": "এই শহরটি দেশের অন্যান্য শহরের থেকে একেবারেই বিপরীত, কারণ এখানকার পরিবেশে আফ্রিকার পরিবর্তে আরবের প্রভাবই বেশি।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 12
+  }
+ },
+ {
+  "id": "fleurs_india-0013",
+  "group": "fleurs_india",
+  "synthetic": false,
+  "seconds": 10.44,
+  "text": "আমেরিকান এবং মুক্ত ফরাসী বাহিনী মাত্র দুই সপ্তাহের মধ্যে দক্ষিন ফ্রান্সকে স্বাধীন করে জার্মানির দিকে এগিয়ে যাচ্ছিল।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "fleurs_bn_in",
+   "split": "test",
+   "row": 13
+  }
+ },
+ {
+  "id": "dialects-0000",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 19.26,
+  "text": "না এটা খুব রিসেন্টলি হয়তোবা ভালো কিছু প্রোডাক্ট দিয়া এই কারণে ব্র্যান্ড হয়ে গেছে কিন্তু এটা আগে এতোটা পপুলার ছিলো না। আমি কখনো মানে টপ ব্র্যান বা টপ টেনের মধ্যে যারা থাকে, আমি কোনো দিনই ইলিয়নের নাম শুনি নাই। এই ফার্স্ট টাইম আমি দেখলাম যে লাইন ধরা শুরু হইছে। এইটা কেনো আসলে এইটা কি? হ্যাঁ এটাতো ভাইরাল হয়ে গেছে। একদম। না এইটা এইটা নিয়া হয়তোবা অনেক ব্লগাররা ব্লগ করছে যে তারা ইলিয়ানের",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 0
+  }
+ },
+ {
+  "id": "dialects-0001",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 15.33,
+  "text": "ইয়্যান অইলদে কি বেয়াক্কুন গোল গরি বইবো তারফর যারে যে ফাত্তর নিবু তে দুরি যাইবুগই। তারফর? তারফর",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 1
+  }
+ },
+ {
+  "id": "dialects-0002",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 17.41,
+  "text": "চট্টগামে এয়ারফুট আছে না?হ। এই চট্টগামের এয়ারফুটো উঠলে এর ফরে তর বিমানো যাইতারবে গা। একবারে ডাহা। হ।চট্টগাম তে ডাহা মনয় এওয়া লাগে ছয় আর সাত হাজার ট্যাহা লাগে যাইতে গা।হেনো যা, হেনো যেদিন আমি যেইদিন আমি যাইয়াম এইদিন আমু। হেনো যাইতো না, হেনো হুদা আমার ভাইয়া, আর আমার আফু আর আমি।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 2
+  }
+ },
+ {
+  "id": "dialects-0003",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 19.32,
+  "text": "আইচ্ছা, না আমার তো ইটা অনেক দিন ধইরা আসলে ওনেক আগে তিকা দিছে কিন্তু আমার ধরা ওইছে না। মানে আমি দেখি নাই আরকি ইলাখান। তো যেই ল্যাঙ্গুয়েজে খরা লাগবো ইটা অবশ্য ফারি। ওইখানে জাভা স্ক্রিপ্ট এখটা ল্যাঙ্গুয়েজ আছে। তো ওইটাতে খরা লাগবো, ইটা দেখছি খালি।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 3
+  }
+ },
+ {
+  "id": "dialects-0004",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 17.34,
+  "text": "হ্যালো। আরে তুমি আসলি নেট এতো ফরিমান বাদতিছে কিসিজ্জন্নি? এ! কি এইছে? কি ফরিমান বাদতিছে।ও মা।না না আরে তুমাগে নেটে",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 4
+  }
+ },
+ {
+  "id": "dialects-0005",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 16.48,
+  "text": "হইছে। আসে-যায়। যাক। ওরা কি আলাদা ঘরে থাহে নিকি? হুম? এক ঘরে থাহো নাকি আলাদা ঘরে থাহো? আলাদা ঘরে থাহে।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 5
+  }
+ },
+ {
+  "id": "dialects-0006",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 17.95,
+  "text": "বুজা যায় না। বুজা যাচ্ছে। বাল। এই যন্ত্রণা নেট বাদা ওলি ক্যামন লাগে! কিন্তু তোর কাছে। আমার অচ্ছে। এতো এতো বাদলি এতো কথা বাদলি শুনা যায় না কিছু না।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 6
+  }
+ },
+ {
+  "id": "dialects-0007",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 15.58,
+  "text": "আর কতক্ষণ দাঁত বাইর কইরে, তুই কি কথা শুনতি পাত্তিছিস?নাকি কথা শুনতি পাত্তিছিস না? আইজকে আমি আবার আমার কিরাশ কে ম্যাসেজ দিছিলাম।তার ওইযে সবুজ টিশার্ট ফরা?ইস্টোরি দেইহে",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "dialects-0008",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 15.42,
+  "text": "কোনতানে অনুমান কইরা দেই। আচ্ছা, ঠিক আছে। মামির কাছতে বিরিয়ানি রেসিপিডা জানলাম। তো আমার লগে আমার দুইটা বোন আছে। না ওরা, ওরা আসলে রান্না-টান্না পারে না। তো নাম বল। হেই, হেই হুনো।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 8
+  }
+ },
+ {
+  "id": "dialects-0009",
+  "group": "dialects",
+  "synthetic": false,
+  "seconds": 17.57,
+  "text": "কিন্তু সেটা আর হইলো না। মানে এখন তো মনে হয়, দাবানল এক চলতেছে। না? হ্যাঁ হ্যাঁ দাবানল এক নাম দিছে। এই দাবানলে কি এইরকম হইতে পারে আমাদের সুন্দরবনে আগুন লাইগা যাইতে পারে? এইটা হইতে পারে। না আমিতো দেখছি বড় বড় কান্ট্রিতে এইরকম হয়। হয় হ্যাঁ। অতিরিক্ত গরমের কারণে আগুন ধইরা যায় বিভিন্ন জাগায়।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "ben10_dialect",
+   "split": "test",
+   "row": 9
+  }
+ },
+ {
+  "id": "code_switched-0000",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 16.7,
+  "text": "Once upon a time, Bangladeshi batters used to struggle to hit sixes. Then came Tawhid Hridoy. 3 fours, 5 SIXES.",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 0
+  }
+ },
+ {
+  "id": "code_switched-0001",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 17.46,
+  "text": "minecraft খেলার জন্য কোনো gaming computer বা laptop এর প্রয়োজন হয় না। সাধারণ কাজে ব্যবহৃত যেকোনো brand এর laptop দিয়েই minecraft খেলা যায়।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 1
+  }
+ },
+ {
+  "id": "code_switched-0002",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 18.95,
+  "text": "এ সপ্তাহেই রেভিনিউ শেয়ারিং program চালু করা হবে বলে জানিয়েছে খুদে ব্লগ লেখার সাইটটি। জানা গেছে, টুইটারের এই রেভিনিউ শেয়ারিং program এর আওতায় maximum ৪০ হাজার ডলার পর্যন্ত income করা যাবে।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 2
+  }
+ },
+ {
+  "id": "code_switched-0003",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 13.98,
+  "text": "এনগোরন তাঁর রুলে লিখেছেন, এ মামলায় trump ও অন্য বিবাদীরা নিজেদের ভুল স্বীকার করতে unable হয়েছেন।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 3
+  }
+ },
+ {
+  "id": "code_switched-0004",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 13.49,
+  "text": "were dropped from the team suddenly while some get confused if they got dropped or rested.",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 4
+  }
+ },
+ {
+  "id": "code_switched-0005",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 17.16,
+  "text": "শক্তি বাঁচাতে ফোনের screen এর ঔজ্জ্বল্য কমিয়ে ফেলুন। এতে আপনার চোখের ওপর pressure কমবে। Android ফোনের বেলায় ভাইরাস ফোনে থাকা সফটওয়্যারের ওপর attack চালায়।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 5
+  }
+ },
+ {
+  "id": "code_switched-0006",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 13.79,
+  "text": "ইউজিসির তথ্য বলছে, ২০২০ সালে দেশের সরকারি-বেসরকারি university তে বিদেশি শিক্ষার্থী ছিল ২ হাজার ৩১৭ জন।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 6
+  }
+ },
+ {
+  "id": "code_switched-0007",
+  "group": "code_switched",
+  "synthetic": false,
+  "seconds": 23.61,
+  "text": "রাশিয়ার president ভ্লাদিমির পুতিনের কঠোর সমালোচক ছিলেন ৪৭ বছর বয়সী নাভালনি। গত এক দশকে রাশিয়ায় বিরোধী leader হিসেবে বিশ্বব্যাপী সবচেয়ে বেশি পরিচিত মুখ হয়ে উঠেছিলেন তিনি।",
+  "source": {
+   "dataset": "meetkai/bengali-asr-eval",
+   "config": "cs_bn_en",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0002",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 8.19,
+  "text": "জানানোর জন্য ধন্যবাদ, আপনি কি অপ্রয়োজনীয় সাবস্ক্রিপশন বন্ধ করতে চান? প্রয়োজনে আমরা অভিযোগ নম্বর তৈরি করে দেব।",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 2
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0004",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 11.54,
+  "text": "আপনার তথ্যের জন্য ধন্যবাদ, অ্যাকাউন্ট নিরাপদ রাখতে পিন কারও সাথে শেয়ার করবেন না। সিম বা কার্ড হারিয়ে গেলে দ্রুত ব্লক করার অনুরোধ করুন। আমি কি পরের ধাপটি বলব?",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 4
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0006",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 8.92,
+  "text": "আপনি কি পিন পরিবর্তনের সময় ওটিপি পেয়েছেন? অ্যাকাউন্ট নিরাপদ রাখতে অচেনা লিংকে চাপ দেবেন না এবং কোনো গোপন কোড কাউকে জানাবেন না।",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 6
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0007",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 9.47,
+  "text": "আমার দেওয়া তথ্যগুলো কি আপনার কাছে পরিষ্কার হয়েছে? এই কথোপকথনটি সেবার মান উন্নয়নের জন্য নোট করা হতে পারে। আর কোনো সহায়তা লাগবে কি?",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 7
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0009",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 7.66,
+  "text": "আপনার কার্ড কি হারিয়ে গেছে, নাকি শুধু ব্লক করতে চান? সঠিক তথ্য পেলে সমাধান দ্রুত হয়। আমি কি পরের ধাপটি বলব?",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 9
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0010",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 11.5,
+  "text": "আপনার তথ্যের জন্য ধন্যবাদ, আপনার নিবন্ধিত মোবাইল নম্বরের শেষ কয়েকটি অঙ্ক কি তিন এক ছয় দুই? যদি এখন ব্যস্ত থাকেন, আমরা পরে কলব্যাকের অনুরোধ নিতে পারি।",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 10
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0011",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 10.68,
+  "text": "ধন্যবাদ, একাধিক ভুল পিন দিলে অ্যাকাউন্ট সাময়িকভাবে লক হতে পারে। লেনদেনের রসিদটি কিছুক্ষণ সংরক্ষণ করুন। এখন কি আপনার স্ক্রিনে একই বার্তা দেখাচ্ছে?",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 11
+  }
+ },
+ {
+  "id": "call_centre_synthetic-0012",
+  "group": "call_centre_synthetic",
+  "synthetic": true,
+  "seconds": 11.48,
+  "text": "আপনার অসুবিধার জন্য আমরা আন্তরিকভাবে দুঃখিত। আমি এখন বিষয়টি যাচাই করছি। ডিপিএস বা লোন কিস্তির ক্ষেত্রে জমার তারিখ এবং জমার মাধ্যম ঠিকভাবে মিলিয়ে দেখা দরকার।",
+  "source": {
+   "dataset": "kawshikbuet17/bengali-telecom-customer-care-speech",
+   "config": "default",
+   "split": "test",
+   "row": 12
+  }
+ }
+]

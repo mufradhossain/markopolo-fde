@@ -36,3 +36,7 @@ extend-exclude = ["vendor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# These two scripts also run on a plain Python 3.10, which has no datetime.UTC alias.
+"eval/stt/*.py" = ["UP017"]

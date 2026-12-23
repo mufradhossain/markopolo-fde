@@ -20,6 +20,14 @@ venv/
 dist/
 build/
 
+# Downloaded recordings for the transcription comparison. They are rebuilt by
+# eval/stt/prepare.py from the sources listed in eval/stt/SOURCES.md.
+eval/stt/clips/
+
+# Scratch output from smoke tests while iterating. Only finished comparison
+# runs (text-comparison.*, stt-comparison.*, text-review.html) are kept.
+reports/smoke*
+
 # Terraform keeps its plugin cache and its state out of git.
 # The provider lock file (.terraform.lock.hcl) IS committed, on purpose.
 .terraform/
