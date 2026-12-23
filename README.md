@@ -1,5 +1,7 @@
 # Markopolo FDE: a safe first version of an AI support agent
 
+**Live URL: https://fde.mufrad.me.** It answers `/health` over HTTPS today. The webhook and the rest of the brief are still being built.
+
 Take-home assignment for Markopolo AI. A retail group with three brands, Aurora, ByteKart and GreenLeaf, answers customer messages in Bangla, Banglish and English. This service is the first safe version of an agent that answers those messages: it replies in the customer's language, it acts only where the rules allow it, and nothing happens twice.
 
 **Status: work in progress.** The table below says what works today.
@@ -8,10 +10,12 @@ Take-home assignment for Markopolo AI. A retail group with three brands, Aurora,
 
 | Piece | State |
 |---|---|
-| A service with a health check | Runs |
+| A service with a health check | Runs, at https://fde.mufrad.me/health |
 | The database, the service and the client's payment provider, started together | Runs |
 | The payment provider, exactly as delivered | Pinned by a test |
-| Lint, unit tests and a container build on every push | In CI |
+| The server, firewall, DNS record and certificate, defined in Terraform | Applied; see `infra/` |
+| The order export cleaned, with a report of what was fixed, rejected and left undecided | Done; `reports/cleaning-report.md` |
+| Lint, unit tests, a container build and a Terraform check on every push | In CI |
 | Text and voice models chosen from traced tests | Done; evidence in `reports/` |
 
 Everything else in the brief is still to come.
@@ -67,6 +71,8 @@ That starts three containers:
 
 The database and the payment provider sit on a network with no route to the internet. The service alone can call out, because it needs the model providers.
 
+On the server the same two files run together, `compose.yaml` and `compose.live.yaml`. The second adds Caddy as a fourth container. It is the only port open to the internet: 80 and 443, and the server's firewall admits Cloudflare's addresses there alone.
+
 ## Test it
 
 ```sh
@@ -74,6 +80,35 @@ docker compose run --rm test                       # pytest
 docker compose run --rm test ruff check .          # lint
 docker compose run --rm test ruff format --check . # formatting
 ```
+
+## Deploy
+
+`infra/` holds the Terraform for one Hetzner Cloud server and for the Cloudflare DNS record and origin certificate of `fde.mufrad.me`; `infra/README.md` has the commands. Once the server exists, a release is one command, run from the repository:
+
+```sh
+sh scripts/deploy.sh          # the commit HEAD points to
+sh scripts/deploy.sh <sha>    # any earlier commit, which is also the rollback
+```
+
+The commit must be on `origin/main`, because the server fetches it from GitHub. The script rebuilds and restarts the containers, then checks the live `/health`. If deploying fails or that check fails, it puts the previous commit back and exits with an error.
+
+## The order export
+
+```sh
+python -m cleaning.run
+```
+
+This reads `data/orders.csv` and writes `reports/cleaning-report.md`, `reports/cleaning/orders_clean.csv` and `reports/cleaning/cleaning_log.csv`. Nothing under `data/` is modified, and a test pins the hash of every file there.
+
+185 rows go in and 184 orders come out, because one row is an exact duplicate of another. The report has the three buckets the brief asks for:
+
+| Bucket | Count | What it means |
+|---|---|---|
+| Fixed | 243 changes on 161 rows | 134 phone numbers and 107 dates rewritten one way, 1 duplicate removed, 1 negative total corrected and flagged |
+| Rejected | 1 order | `31/11/2026` is not a real date. The order is kept for lookup only |
+| Could not decide | 26 orders | No status. Kept and flagged, so nothing automatic changes them |
+
+The rules are in `app/order_cleaning.py`, because the service needs the same phone and status rules at run time. None of them guesses. A value that no rule can establish is left empty and flagged for a person, and a file that cannot be read as orders at all stops the run before anything is written.
 
 ## Dependencies
 
@@ -91,13 +126,18 @@ To upgrade, change the version range in `pyproject.toml` if needed, then run `sh
 
 | Path | What lives there |
 |---|---|
-| `app/` | The service |
+| `app/` | The service. `app/order_cleaning.py` holds the cleaning rules |
+| `cleaning/` | The command that writes the cleaning report (not in the service image) |
 | `vendor/mock_payments.py` | The client's payment provider, byte for byte as delivered |
+| `data/` | The client's order export, sample messages and policies, exactly as delivered |
 | `eval/` | Model evaluation scripts, prompt sets and traces (see `eval/text/README.md`) |
-| `reports/` | Saved eval results, raw responses/costs and offline review pages |
+| `reports/` | Saved eval results, raw responses/costs, the cleaning report and offline review pages |
 | `tests/` | Unit tests |
+| `infra/` | Terraform for the server, firewall, DNS record and origin certificate (see `infra/README.md`) |
+| `deploy/Caddyfile`, `compose.live.yaml` | The reverse proxy, and the Compose overlay that adds it on the server |
 | `compose.yaml`, `Dockerfile`, `Dockerfile.payments` | How it runs, here and on the server |
+| `scripts/deploy.sh` | Puts one commit on the live server, and puts the previous one back if it fails |
+| `scripts/lock.sh` | Regenerates the two lock files |
 | `requirements.txt`, `requirements-dev.txt` | Exact versions of every package |
-| `scripts/lock.sh` | Regenerates those two files |
 | `.github/workflows/` | CI |
 | `AI-USAGE.md` | Which AI tools were used, and where they were wrong |

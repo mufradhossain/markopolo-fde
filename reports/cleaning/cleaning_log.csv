@@ -1,0 +1,271 @@
+source_line,tenant,order_id,field,before,after,rule,bucket
+2,aurora,ORD-1000,order_date,4 Dec 2026,2026-12-04,date_format,fixed
+3,aurora,ORD-1001,phone,01716252221,+8801716252221,phone_format,fixed
+3,aurora,ORD-1001,order_date,07/12/2026,2026-12-07,date_format,fixed
+4,aurora,ORD-1002,phone,01739-673100,+8801739673100,phone_format,fixed
+4,aurora,ORD-1002,order_date,07/12/2026,2026-12-07,date_format,fixed
+5,aurora,ORD-1003,order_date,15/12/2026,2026-12-15,date_format,fixed
+6,aurora,ORD-1004,phone,8801788590039,+8801788590039,phone_format,fixed
+6,aurora,ORD-1004,order_date,19/12/2026,2026-12-19,date_format,fixed
+7,aurora,ORD-1005,phone,01763-241552,+8801763241552,phone_format,fixed
+7,aurora,ORD-1005,total_bdt,-13600,13600,negative_total,fixed
+8,aurora,ORD-1006,phone,8801716480894,+8801716480894,phone_format,fixed
+8,aurora,ORD-1006,order_date,16/12/2026,2026-12-16,date_format,fixed
+9,aurora,ORD-1007,phone,01718302983,+8801718302983,phone_format,fixed
+9,aurora,ORD-1007,order_date,20/12/2026,2026-12-20,date_format,fixed
+10,aurora,ORD-1008,phone,01722-175294,+8801722175294,phone_format,fixed
+12,aurora,ORD-1010,status,,,blank_status,undecided
+13,aurora,ORD-1011,phone,01717-784483,+8801717784483,phone_format,fixed
+13,aurora,ORD-1011,order_date,13/12/2026,2026-12-13,date_format,fixed
+14,aurora,ORD-1012,phone,8801716252221,+8801716252221,phone_format,fixed
+14,aurora,ORD-1012,order_date,05/12/2026,2026-12-05,date_format,fixed
+14,aurora,ORD-1012,status,,,blank_status,undecided
+17,aurora,ORD-1015,phone,8801785893910,+8801785893910,phone_format,fixed
+17,aurora,ORD-1015,order_date,05/12/2026,2026-12-05,date_format,fixed
+18,aurora,ORD-1016,phone,01797-366946,+8801797366946,phone_format,fixed
+18,aurora,ORD-1016,order_date,20 Dec 2026,2026-12-20,date_format,fixed
+19,aurora,ORD-1017,phone,01781-924865,+8801781924865,phone_format,fixed
+19,aurora,ORD-1017,order_date,13/12/2026,2026-12-13,date_format,fixed
+22,aurora,ORD-1020,phone,01715-032582,+8801715032582,phone_format,fixed
+23,aurora,ORD-1021,phone,01787457446,+8801787457446,phone_format,fixed
+23,aurora,ORD-1021,order_date,12 Dec 2026,2026-12-12,date_format,fixed
+24,aurora,ORD-1022,order_date,16/12/2026,2026-12-16,date_format,fixed
+25,aurora,ORD-1023,phone,01717784483,+8801717784483,phone_format,fixed
+25,aurora,ORD-1023,order_date,09/12/2026,2026-12-09,date_format,fixed
+25,aurora,ORD-1023,status,,,blank_status,undecided
+26,aurora,ORD-1024,phone,8801730246633,+8801730246633,phone_format,fixed
+26,aurora,ORD-1024,order_date,5 Dec 2026,2026-12-05,date_format,fixed
+27,aurora,ORD-1025,phone,8801717784483,+8801717784483,phone_format,fixed
+27,aurora,ORD-1025,order_date,9 Dec 2026,2026-12-09,date_format,fixed
+28,aurora,ORD-1026,order_date,17/12/2026,2026-12-17,date_format,fixed
+29,aurora,ORD-1027,phone,8801788590039,+8801788590039,phone_format,fixed
+30,aurora,ORD-1028,phone,8801738816302,+8801738816302,phone_format,fixed
+30,aurora,ORD-1028,order_date,09/12/2026,2026-12-09,date_format,fixed
+32,aurora,ORD-1030,phone,01766255890,+8801766255890,phone_format,fixed
+32,aurora,ORD-1030,order_date,07/12/2026,2026-12-07,date_format,fixed
+33,aurora,ORD-1031,order_date,3 Dec 2026,2026-12-03,date_format,fixed
+34,aurora,ORD-1032,phone,01739-962626,+8801739962626,phone_format,fixed
+34,aurora,ORD-1032,status,,,blank_status,undecided
+36,aurora,ORD-1034,phone,01748-870700,+8801748870700,phone_format,fixed
+36,aurora,ORD-1034,order_date,5 Dec 2026,2026-12-05,date_format,fixed
+36,aurora,ORD-1034,status,,,blank_status,undecided
+37,aurora,ORD-1035,phone,01730246633,+8801730246633,phone_format,fixed
+37,aurora,ORD-1035,order_date,18 Dec 2026,2026-12-18,date_format,fixed
+38,aurora,ORD-1036,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+39,aurora,ORD-1037,phone,8801768202938,+8801768202938,phone_format,fixed
+39,aurora,ORD-1037,order_date,07/12/2026,2026-12-07,date_format,fixed
+40,aurora,ORD-1038,phone,01717-933677,+8801717933677,phone_format,fixed
+41,aurora,ORD-1039,order_date,14 Dec 2026,2026-12-14,date_format,fixed
+43,aurora,ORD-1041,phone,01716252221,+8801716252221,phone_format,fixed
+43,aurora,ORD-1041,order_date,20 Dec 2026,2026-12-20,date_format,fixed
+44,aurora,ORD-1042,phone,01781924865,+8801781924865,phone_format,fixed
+44,aurora,ORD-1042,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+45,aurora,ORD-1043,phone,01788248519,+8801788248519,phone_format,fixed
+46,aurora,ORD-1044,order_date,20 Dec 2026,2026-12-20,date_format,fixed
+47,aurora,ORD-1045,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+47,aurora,ORD-1045,status,,,blank_status,undecided
+48,aurora,ORD-1046,status,,,blank_status,undecided
+49,aurora,ORD-1047,phone,01768-202938,+8801768202938,phone_format,fixed
+49,aurora,ORD-1047,order_date,15/12/2026,2026-12-15,date_format,fixed
+50,aurora,ORD-1048,phone,8801788220482,+8801788220482,phone_format,fixed
+50,aurora,ORD-1048,status,,,blank_status,undecided
+51,aurora,ORD-1049,phone,01781-924865,+8801781924865,phone_format,fixed
+52,aurora,ORD-1050,phone,01794-212661,+8801794212661,phone_format,fixed
+53,aurora,ORD-1051,phone,01785893910,+8801785893910,phone_format,fixed
+53,aurora,ORD-1051,order_date,12/12/2026,2026-12-12,date_format,fixed
+54,aurora,ORD-1052,phone,8801726616417,+8801726616417,phone_format,fixed
+54,aurora,ORD-1052,order_date,15 Dec 2026,2026-12-15,date_format,fixed
+55,aurora,ORD-1053,phone,01721535642,+8801721535642,phone_format,fixed
+56,aurora,ORD-1054,phone,01759-081935,+8801759081935,phone_format,fixed
+57,aurora,ORD-1055,phone,01784-714297,+8801784714297,phone_format,fixed
+57,aurora,ORD-1055,order_date,5 Dec 2026,2026-12-05,date_format,fixed
+58,aurora,ORD-1056,phone,01778-106871,+8801778106871,phone_format,fixed
+58,aurora,ORD-1056,status,,,blank_status,undecided
+59,aurora,ORD-1057,order_date,03/12/2026,2026-12-03,date_format,fixed
+60,aurora,ORD-1058,phone,01716-252221,+8801716252221,phone_format,fixed
+61,aurora,ORD-1059,phone,01768202938,+8801768202938,phone_format,fixed
+61,aurora,ORD-1059,order_date,2 Dec 2026,2026-12-02,date_format,fixed
+63,bytekart,ORD-1001,phone,8801730246633,+8801730246633,phone_format,fixed
+63,bytekart,ORD-1001,order_date,06/12/2026,2026-12-06,date_format,fixed
+64,bytekart,ORD-1002,phone,01763-241552,+8801763241552,phone_format,fixed
+64,bytekart,ORD-1002,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+65,bytekart,ORD-1003,phone,01739-673100,+8801739673100,phone_format,fixed
+65,bytekart,ORD-1003,order_date,14 Dec 2026,2026-12-14,date_format,fixed
+67,bytekart,ORD-1005,phone,01766-126116,+8801766126116,phone_format,fixed
+68,bytekart,ORD-1006,order_date,13 Dec 2026,2026-12-13,date_format,fixed
+69,bytekart,ORD-1007,phone,01719-375836,+8801719375836,phone_format,fixed
+70,bytekart,ORD-1008,phone,01768202938,+8801768202938,phone_format,fixed
+70,bytekart,ORD-1008,order_date,11 Dec 2026,2026-12-11,date_format,fixed
+71,bytekart,ORD-1009,phone,01726616417,+8801726616417,phone_format,fixed
+72,bytekart,ORD-1010,phone,01753464097,+8801753464097,phone_format,fixed
+72,bytekart,ORD-1010,order_date,31/11/2026,,date_impossible,rejected
+73,bytekart,ORD-1011,phone,01739962626,+8801739962626,phone_format,fixed
+73,bytekart,ORD-1011,order_date,13 Dec 2026,2026-12-13,date_format,fixed
+75,bytekart,ORD-1013,order_date,13/12/2026,2026-12-13,date_format,fixed
+76,bytekart,ORD-1014,phone,01763-241552,+8801763241552,phone_format,fixed
+76,bytekart,ORD-1014,status,,,blank_status,undecided
+77,bytekart,ORD-1015,phone,01763241552,+8801763241552,phone_format,fixed
+77,bytekart,ORD-1015,order_date,5 Dec 2026,2026-12-05,date_format,fixed
+77,bytekart,ORD-1015,status,,,blank_status,undecided
+79,bytekart,ORD-1017,phone,01797366946,+8801797366946,phone_format,fixed
+79,bytekart,ORD-1017,order_date,13/12/2026,2026-12-13,date_format,fixed
+80,bytekart,ORD-1018,phone,01753-464097,+8801753464097,phone_format,fixed
+80,bytekart,ORD-1018,order_date,08/12/2026,2026-12-08,date_format,fixed
+81,bytekart,ORD-1019,phone,01716655764,+8801716655764,phone_format,fixed
+82,bytekart,ORD-1020,status,,,blank_status,undecided
+83,bytekart,ORD-1021,phone,01726616417,+8801726616417,phone_format,fixed
+83,bytekart,ORD-1021,order_date,15/12/2026,2026-12-15,date_format,fixed
+83,bytekart,ORD-1021,status,,,blank_status,undecided
+84,bytekart,ORD-1022,phone,01738816302,+8801738816302,phone_format,fixed
+84,bytekart,ORD-1022,order_date,2 Dec 2026,2026-12-02,date_format,fixed
+85,bytekart,ORD-1023,order_date,9 Dec 2026,2026-12-09,date_format,fixed
+86,bytekart,ORD-1024,order_date,16/12/2026,2026-12-16,date_format,fixed
+87,bytekart,ORD-1025,phone,01718-302983,+8801718302983,phone_format,fixed
+87,bytekart,ORD-1025,order_date,17/12/2026,2026-12-17,date_format,fixed
+88,bytekart,ORD-1026,phone,8801730246633,+8801730246633,phone_format,fixed
+89,bytekart,ORD-1027,order_date,15/12/2026,2026-12-15,date_format,fixed
+90,bytekart,ORD-1028,phone,8801766126116,+8801766126116,phone_format,fixed
+90,bytekart,ORD-1028,order_date,5 Dec 2026,2026-12-05,date_format,fixed
+91,bytekart,ORD-1029,order_date,17/12/2026,2026-12-17,date_format,fixed
+92,bytekart,ORD-1030,phone,01788-590039,+8801788590039,phone_format,fixed
+93,bytekart,ORD-1031,phone,8801726616417,+8801726616417,phone_format,fixed
+93,bytekart,ORD-1031,order_date,05/12/2026,2026-12-05,date_format,fixed
+94,bytekart,ORD-1032,phone,01739962626,+8801739962626,phone_format,fixed
+94,bytekart,ORD-1032,order_date,11/12/2026,2026-12-11,date_format,fixed
+94,bytekart,ORD-1032,status,,,blank_status,undecided
+95,bytekart,ORD-1033,phone,01716-480894,+8801716480894,phone_format,fixed
+95,bytekart,ORD-1033,order_date,10/12/2026,2026-12-10,date_format,fixed
+96,bytekart,ORD-1034,phone,01719375836,+8801719375836,phone_format,fixed
+96,bytekart,ORD-1034,order_date,12/12/2026,2026-12-12,date_format,fixed
+96,bytekart,ORD-1034,status,,,blank_status,undecided
+97,bytekart,ORD-1035,phone,8801768202938,+8801768202938,phone_format,fixed
+97,bytekart,ORD-1035,order_date,10 Dec 2026,2026-12-10,date_format,fixed
+98,bytekart,ORD-1036,phone,01794212661,+8801794212661,phone_format,fixed
+98,bytekart,ORD-1036,order_date,07/12/2026,2026-12-07,date_format,fixed
+98,bytekart,ORD-1036,status,,,blank_status,undecided
+99,bytekart,ORD-1037,phone,01719722233,+8801719722233,phone_format,fixed
+100,bytekart,ORD-1038,phone,01742-301241,+8801742301241,phone_format,fixed
+101,bytekart,ORD-1039,phone,8801766978001,+8801766978001,phone_format,fixed
+101,bytekart,ORD-1039,order_date,06/12/2026,2026-12-06,date_format,fixed
+102,bytekart,ORD-1040,phone,8801768202938,+8801768202938,phone_format,fixed
+102,bytekart,ORD-1040,order_date,09/12/2026,2026-12-09,date_format,fixed
+103,bytekart,ORD-1041,phone,01717784483,+8801717784483,phone_format,fixed
+104,bytekart,ORD-1042,phone,01766-978001,+8801766978001,phone_format,fixed
+105,bytekart,ORD-1043,phone,8801778106871,+8801778106871,phone_format,fixed
+106,bytekart,ORD-1044,order_date,08/12/2026,2026-12-08,date_format,fixed
+107,bytekart,ORD-1045,order_date,13/12/2026,2026-12-13,date_format,fixed
+108,bytekart,ORD-1046,phone,8801784714297,+8801784714297,phone_format,fixed
+108,bytekart,ORD-1046,order_date,02/12/2026,2026-12-02,date_format,fixed
+109,bytekart,ORD-1047,phone,01715032582,+8801715032582,phone_format,fixed
+109,bytekart,ORD-1047,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+109,bytekart,ORD-1047,status,,,blank_status,undecided
+110,bytekart,ORD-1048,phone,8801794212661,+8801794212661,phone_format,fixed
+110,bytekart,ORD-1048,order_date,13 Dec 2026,2026-12-13,date_format,fixed
+111,bytekart,ORD-1049,phone,01787-457446,+8801787457446,phone_format,fixed
+111,bytekart,ORD-1049,order_date,14 Dec 2026,2026-12-14,date_format,fixed
+111,bytekart,ORD-1049,status,,,blank_status,undecided
+112,bytekart,ORD-1050,phone,01768202938,+8801768202938,phone_format,fixed
+112,bytekart,ORD-1050,order_date,17/12/2026,2026-12-17,date_format,fixed
+113,bytekart,ORD-1051,phone,01718302983,+8801718302983,phone_format,fixed
+113,bytekart,ORD-1051,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+114,bytekart,ORD-1052,phone,8801762992312,+8801762992312,phone_format,fixed
+115,bytekart,ORD-1053,phone,01722633920,+8801722633920,phone_format,fixed
+115,bytekart,ORD-1053,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+117,bytekart,ORD-1055,phone,8801719375836,+8801719375836,phone_format,fixed
+117,bytekart,ORD-1055,order_date,18/12/2026,2026-12-18,date_format,fixed
+118,bytekart,ORD-1056,phone,01768202938,+8801768202938,phone_format,fixed
+119,bytekart,ORD-1057,phone,01738-816302,+8801738816302,phone_format,fixed
+120,bytekart,ORD-1058,phone,8801794212661,+8801794212661,phone_format,fixed
+120,bytekart,ORD-1058,order_date,03/12/2026,2026-12-03,date_format,fixed
+121,bytekart,ORD-1059,phone,01785-893910,+8801785893910,phone_format,fixed
+121,bytekart,ORD-1059,order_date,11 Dec 2026,2026-12-11,date_format,fixed
+123,greenleaf,ORD-1001,phone,01742301241,+8801742301241,phone_format,fixed
+124,greenleaf,ORD-1002,phone,01794641177,+8801794641177,phone_format,fixed
+126,greenleaf,ORD-1004,phone,8801788248519,+8801788248519,phone_format,fixed
+127,greenleaf,ORD-1005,phone,01778-106871,+8801778106871,phone_format,fixed
+127,greenleaf,ORD-1005,order_date,06/12/2026,2026-12-06,date_format,fixed
+128,greenleaf,ORD-1006,order_date,13/12/2026,2026-12-13,date_format,fixed
+129,greenleaf,ORD-1007,phone,01794641177,+8801794641177,phone_format,fixed
+130,greenleaf,ORD-1008,phone,01794212661,+8801794212661,phone_format,fixed
+130,greenleaf,ORD-1008,order_date,12/12/2026,2026-12-12,date_format,fixed
+130,greenleaf,ORD-1008,status,,,blank_status,undecided
+131,greenleaf,ORD-1009,order_date,07/12/2026,2026-12-07,date_format,fixed
+133,greenleaf,ORD-1011,phone,01716480894,+8801716480894,phone_format,fixed
+134,greenleaf,ORD-1012,phone,8801785893910,+8801785893910,phone_format,fixed
+134,greenleaf,ORD-1012,order_date,3 Dec 2026,2026-12-03,date_format,fixed
+135,greenleaf,ORD-1013,phone,8801783960310,+8801783960310,phone_format,fixed
+135,greenleaf,ORD-1013,order_date,9 Dec 2026,2026-12-09,date_format,fixed
+136,greenleaf,ORD-1014,order_date,20 Dec 2026,2026-12-20,date_format,fixed
+137,greenleaf,ORD-1015,phone,01766-126116,+8801766126116,phone_format,fixed
+137,greenleaf,ORD-1015,order_date,15/12/2026,2026-12-15,date_format,fixed
+137,greenleaf,ORD-1015,status,,,blank_status,undecided
+138,greenleaf,ORD-1016,status,,,blank_status,undecided
+139,greenleaf,ORD-1017,phone,01748870700,+8801748870700,phone_format,fixed
+139,greenleaf,ORD-1017,order_date,11/12/2026,2026-12-11,date_format,fixed
+140,greenleaf,ORD-1018,phone,01716480894,+8801716480894,phone_format,fixed
+141,greenleaf,ORD-1019,phone,01781924865,+8801781924865,phone_format,fixed
+142,greenleaf,ORD-1020,phone,01788-590039,+8801788590039,phone_format,fixed
+143,greenleaf,ORD-1021,phone,01768202938,+8801768202938,phone_format,fixed
+143,greenleaf,ORD-1021,order_date,14/12/2026,2026-12-14,date_format,fixed
+144,greenleaf,ORD-1022,phone,8801766126116,+8801766126116,phone_format,fixed
+144,greenleaf,ORD-1022,order_date,19/12/2026,2026-12-19,date_format,fixed
+145,greenleaf,ORD-1023,phone,8801788220482,+8801788220482,phone_format,fixed
+146,greenleaf,ORD-1024,order_date,03/12/2026,2026-12-03,date_format,fixed
+147,greenleaf,ORD-1025,phone,01753-464097,+8801753464097,phone_format,fixed
+148,greenleaf,ORD-1026,phone,01722633920,+8801722633920,phone_format,fixed
+148,greenleaf,ORD-1026,order_date,02/12/2026,2026-12-02,date_format,fixed
+150,greenleaf,ORD-1028,phone,8801748870700,+8801748870700,phone_format,fixed
+151,greenleaf,ORD-1029,phone,8801715032582,+8801715032582,phone_format,fixed
+152,greenleaf,ORD-1030,phone,01783-960310,+8801783960310,phone_format,fixed
+152,greenleaf,ORD-1030,status,,,blank_status,undecided
+153,greenleaf,ORD-1031,phone,01715032582,+8801715032582,phone_format,fixed
+153,greenleaf,ORD-1031,order_date,20/12/2026,2026-12-20,date_format,fixed
+154,greenleaf,ORD-1032,order_date,03/12/2026,2026-12-03,date_format,fixed
+155,greenleaf,ORD-1033,phone,01719-375836,+8801719375836,phone_format,fixed
+155,greenleaf,ORD-1033,order_date,06/12/2026,2026-12-06,date_format,fixed
+156,greenleaf,ORD-1034,phone,8801784714297,+8801784714297,phone_format,fixed
+157,greenleaf,ORD-1035,phone,01739-962626,+8801739962626,phone_format,fixed
+157,greenleaf,ORD-1035,order_date,12 Dec 2026,2026-12-12,date_format,fixed
+158,greenleaf,ORD-1036,phone,01719-722233,+8801719722233,phone_format,fixed
+158,greenleaf,ORD-1036,order_date,06/12/2026,2026-12-06,date_format,fixed
+160,greenleaf,ORD-1038,order_date,19 Dec 2026,2026-12-19,date_format,fixed
+161,greenleaf,ORD-1039,phone,01716480894,+8801716480894,phone_format,fixed
+161,greenleaf,ORD-1039,order_date,6 Dec 2026,2026-12-06,date_format,fixed
+162,greenleaf,ORD-1040,phone,01762-992312,+8801762992312,phone_format,fixed
+162,greenleaf,ORD-1040,status,,,blank_status,undecided
+164,greenleaf,ORD-1042,phone,01738-816302,+8801738816302,phone_format,fixed
+164,greenleaf,ORD-1042,order_date,13 Dec 2026,2026-12-13,date_format,fixed
+164,greenleaf,ORD-1042,status,,,blank_status,undecided
+165,greenleaf,ORD-1043,phone,01717-784483,+8801717784483,phone_format,fixed
+165,greenleaf,ORD-1043,order_date,02/12/2026,2026-12-02,date_format,fixed
+166,greenleaf,ORD-1044,phone,01738816302,+8801738816302,phone_format,fixed
+166,greenleaf,ORD-1044,order_date,8 Dec 2026,2026-12-08,date_format,fixed
+166,greenleaf,ORD-1044,status,,,blank_status,undecided
+167,greenleaf,ORD-1045,phone,01748-870700,+8801748870700,phone_format,fixed
+168,greenleaf,ORD-1046,phone,01768-202938,+8801768202938,phone_format,fixed
+168,greenleaf,ORD-1046,order_date,14/12/2026,2026-12-14,date_format,fixed
+169,greenleaf,ORD-1047,phone,01778106871,+8801778106871,phone_format,fixed
+169,greenleaf,ORD-1047,order_date,15 Dec 2026,2026-12-15,date_format,fixed
+170,greenleaf,ORD-1048,phone,01766-255890,+8801766255890,phone_format,fixed
+171,greenleaf,ORD-1049,phone,01717-933677,+8801717933677,phone_format,fixed
+172,greenleaf,ORD-1050,phone,01762992312,+8801762992312,phone_format,fixed
+172,greenleaf,ORD-1050,order_date,17 Dec 2026,2026-12-17,date_format,fixed
+173,greenleaf,ORD-1051,phone,01719722233,+8801719722233,phone_format,fixed
+173,greenleaf,ORD-1051,order_date,11 Dec 2026,2026-12-11,date_format,fixed
+174,greenleaf,ORD-1052,phone,01716480894,+8801716480894,phone_format,fixed
+174,greenleaf,ORD-1052,status,,,blank_status,undecided
+175,greenleaf,ORD-1053,phone,01721535642,+8801721535642,phone_format,fixed
+176,greenleaf,ORD-1054,phone,01719-375836,+8801719375836,phone_format,fixed
+176,greenleaf,ORD-1054,order_date,06/12/2026,2026-12-06,date_format,fixed
+178,greenleaf,ORD-1056,phone,8801717784483,+8801717784483,phone_format,fixed
+179,greenleaf,ORD-1057,phone,01716655764,+8801716655764,phone_format,fixed
+179,greenleaf,ORD-1057,order_date,06/12/2026,2026-12-06,date_format,fixed
+180,greenleaf,ORD-1058,phone,8801781924865,+8801781924865,phone_format,fixed
+180,greenleaf,ORD-1058,order_date,18 Dec 2026,2026-12-18,date_format,fixed
+181,greenleaf,ORD-1059,order_date,12/12/2026,2026-12-12,date_format,fixed
+182,aurora,ORD-1010,row,identical to line 12,removed,duplicate_row,fixed
+183,aurora,ORD-2001,phone,01711000001,+8801711000001,phone_format,fixed
+184,aurora,ORD-2002,order_date,14/12/2026,2026-12-14,date_format,fixed
+185,bytekart,ORD-2001,phone,8801711000003,+8801711000003,phone_format,fixed
+185,bytekart,ORD-2001,order_date,15 Dec 2026,2026-12-15,date_format,fixed
+186,greenleaf,ORD-2003,phone,01711-000001,+8801711000001,phone_format,fixed

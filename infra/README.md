@@ -45,3 +45,9 @@ terraform destroy
 ```
 
 This removes the server, firewall, SSH key, origin certificate and the `fde` DNS record. `.terraform.lock.hcl` is committed so the same provider versions are used.
+
+## The state file
+
+`infra/terraform.tfstate` is local and gitignored. It holds the origin certificate's private key, so treat it as a secret and keep a private copy somewhere other than this machine.
+
+If it is lost, Terraform no longer knows the resources. They can still be removed by hand: delete the server, the firewall and the SSH key in the Hetzner Cloud console, and delete the `fde` DNS record and the origin certificate in Cloudflare.
