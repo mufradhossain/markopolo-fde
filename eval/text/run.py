@@ -1079,14 +1079,20 @@ def write_review_html(
     cases: list[dict[str, Any]],
     policies: dict[str, str],
     results: list[dict[str, Any]],
+    model_order: tuple[str, ...] | list[str] | None = None,
+    models: dict[str, dict[str, Any]] | None = None,
 ) -> None:
     """Write a single self-contained offline HTML review page with no external assets."""
+    order = list(MODEL_ORDER) if model_order is None else list(model_order)
+    model_catalog = MODELS if models is None else models
+    grid_cols = max(1, min(4, len(order)))
     payload = {
         "report": out_name,
         "generated_at": generated_at,
-        "model_order": list(MODEL_ORDER),
+        "model_order": order,
         "models": {
-            key: {"label": MODELS[key]["label"], "id": MODELS[key]["id"]} for key in MODEL_ORDER
+            key: {"label": model_catalog[key]["label"], "id": model_catalog[key]["id"]}
+            for key in order
         },
         "policies": policies,
         "cases": cases,
@@ -1119,6 +1125,7 @@ def write_review_html(
     --bad-soft: #fce8e8;
     --bn-font: "Noto Sans Bengali", "Nirmala UI", "Vrinda", "Shonar Bangla", sans-serif;
     --ui-font: system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif;
+    --review-cols: {grid_cols};
   }}
   * {{ box-sizing: border-box; }}
   body {{
@@ -1304,7 +1311,7 @@ def write_review_html(
   .expected-bar strong {{ color: var(--text); }}
   .grid {{
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--review-cols, 4), minmax(0, 1fr));
     gap: 12px;
   }}
   @media (max-width: 1220px) {{

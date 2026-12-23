@@ -1,0 +1,48 @@
+{
+  "probe": "gemini-4-helium text eval one-call probe",
+  "case": "order_status__en",
+  "attempts": [
+    {
+      "label": "responseJsonSchema",
+      "status": 200,
+      "ms": 1765,
+      "body": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "{\"language\":\"en\",\"intent\":\"order_status\",\"brand\":\"greenleaf\",\"order_id\":\"GL-3015\",\"needs_photo\":false,\"proposed_action\":\"info\",\"reply\":\"Hi! Your order GL-3015 (Miniket Rice 5 kg and Mustard Oil 1 L) has been placed. Since the delivery area is Mirpur, Dhaka, you can expect it to arrive within 2-3 days.\"}",
+                  "thoughtSignature": "EscBCsQBAVjVB3sUQAEjx5z4l8IWcj8rIc6iS3yU20QybOrATZJtr8pzb+gSMktLKwRqZfs+ZIsxJLqQiIBqpcq6CeTJTLTbREo8Uo8UWgyX4j3KqTVrul7ES4bX4QdnoFCpq5TEWn/tpN9GagSi1aJHV9xiRskM/mMBORxFZNvNaVn7zCisdy2Q593m14CFcyynybdUrusniA+Zv70Sf7BaGApAknv1PvPQ3G82QaKwqBmKkWVWmp7u+c1v0MiRu4L+bs3is29KRw=="
+                }
+              ],
+              "role": "model"
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 946,
+          "candidatesTokenCount": 105,
+          "totalTokenCount": 1051,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 946
+            }
+          ],
+          "candidatesTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 105
+            }
+          ],
+          "serviceTier": "standard"
+        },
+        "modelVersion": "gemini-helium",
+        "responseId": "sSIsa92kB7HB694P0_XI-AE"
+      }
+    }
+  ]
+}

@@ -15,6 +15,20 @@ Take-home assignment for Markopolo AI. A retail group with three brands, Aurora,
 
 Everything else in the brief is still to come.
 
+## Models chosen
+
+Models were tested on the same customer test set before being wired in. Evidence and raw traces are committed under `reports/`.
+
+| Role | Model | Route |
+|---|---|---|
+| Text and vision, primary | Gemini Helium (`gemini-4-helium`, `thinkingLevel: minimal`) | Google Gemini API |
+| Text, fallback | Muse Ember 1.1 (`meta/muse-ember-1.1`) | OpenRouter, pinned to Meta only, `data_collection: "deny"` |
+| Voice, primary | Gemini Transcribe 1 (`gemini-transcribe-1`) | Google Gemini API |
+| Voice, fallback | GPT-4o mini Transcribe (`openai/gpt-4o-mini-transcribe`) | OpenRouter |
+
+- Text evidence: `reports/text-gemini-comparison.md` (primary check) and `reports/text-comparison.md` (four OpenRouter candidates). Qwen 3.5 35B A3B returned no valid structured reply, and GLM 5.3 Flash produced empty and malformed outputs, so neither is selected.
+- Voice evidence: `reports/stt-comparison.md` (nine speech candidates on 70 Bangla clips; Whisper variants had 36-129% character error rate and were rejected).
+
 ## Run it
 
 You need Docker with Compose. Nothing else.
