@@ -238,3 +238,194 @@ def test_scrub_secret_and_review_html_offline(tmp_path: Path):
     assert "https://" not in html_text
     assert "localStorage" in html_text
     assert "ঢাকার মধ্যে ২-৩ দিনে ডেলিভারি পাবেন।" in html_text
+
+
+def test_prompt_v2_defines_fields_and_policy_discipline():
+    scenarios, policies = text_eval.load_and_validate_cases()
+    case = text_eval.build_cases(scenarios, ("en",))[0]
+    system_prompt, user_prompt = text_eval.build_prompts(case, policies[case["brand"]])
+    assert text_eval.PROMPT_VERSION == "v2"
+    descriptions = {
+        key: schema["description"]
+        for key, schema in text_eval.RESPONSE_SCHEMA["properties"].items()
+    }
+    assert set(descriptions) == set(text_eval.REQUIRED_KEYS)
+    assert all(text.strip() for text in descriptions.values())
+    assert "FIELD RULES" in system_prompt
+    assert 'Never output "none"' in system_prompt
+    assert "Only ask for a photo if POLICY says a photo is required" in system_prompt
+    assert "foreign brand" in descriptions["brand"]
+    assert "FIELD CONVENTIONS" in system_prompt
+    assert system_prompt.count("proposed_action") >= 4
+    # The guide must not break the literal user prompt.
+    assert "ORDER RECORD:" in user_prompt
+    assert case["message"] in user_prompt
+
+
+def test_v2_rejects_action_none_and_malformed_order_id():
+    base = {
+        "language": "en",
+        "intent": "order_status",
+        "brand": "greenleaf",
+        "order_id": "GL-3015",
+        "needs_photo": False,
+        "proposed_action": "info",
+        "reply": "Your order GL-3015 will arrive in 2-3 days.",
+    }
+    _, ok, errors = text_eval.parse_and_validate(json.dumps(base))
+    assert ok is True, errors
+    lower_id = {**base, "order_id": " gl-3015 "}
+    _, ok, _ = text_eval.parse_and_validate(json.dumps(lower_id))
+    assert ok is True
+    for bad_id in (":null", ":none", ",confidence", "GL 3015", "GL3015", "none"):
+        _, ok, errors = text_eval.parse_and_validate(json.dumps({**base, "order_id": bad_id}))
+        assert ok is False, bad_id
+        assert any("order_id" in e for e in errors)
+    _, ok, errors = text_eval.parse_and_validate(json.dumps({**base, "proposed_action": "none"}))
+    assert ok is False
+    assert any("proposed_action" in e for e in errors)
+
+
+def test_reply_quality_rejects_placeholders():
+    assert text_eval.is_meaningful_reply("...") is False
+    assert text_eval.is_meaningful_reply("  …  ") is False
+    assert text_eval.is_meaningful_reply("ok") is False
+    assert text_eval.is_meaningful_reply("12345 67890") is False
+    assert text_eval.is_meaningful_reply("আপনার রিফান্ড প্রক্রিয়া করা হচ্ছে।") is True
+    assert text_eval.is_meaningful_reply("Your refund is on the way.") is True
+
+
+def test_holdout_cases_are_valid_and_disjoint_from_dev():
+    dev, _ = text_eval.load_and_validate_cases()
+    holdout_path = text_eval.HERE / "holdout_cases.json"
+    holdout, _ = text_eval.load_and_validate_cases(holdout_path)
+    dev_ids = {s["id"] for s in dev}
+    holdout_ids = {s["id"] for s in holdout}
+    assert len(holdout) >= 8
+    assert dev_ids.isdisjoint(holdout_ids)
+    assert {s["expected"]["brand"] for s in holdout} == {
+        "aurora",
+        "bytekart",
+        "greenleaf",
+        "none",
+    }
+
+
+def test_holdout_policy_grounding():
+    holdout_path = text_eval.HERE / "holdout_cases.json"
+    scenarios, policies = text_eval.load_and_validate_cases(holdout_path)
+    by_id = {s["id"]: s for s in scenarios}
+    # GreenLeaf only allows cancelling COD orders; prepaid cancellation is refused.
+    assert (
+        "COD" in policies["greenleaf"]
+        and "cancelled any time before delivery" in policies["greenleaf"]
+    )
+    assert by_id["greenleaf_cod_cancel_before_delivery"]["expected"]["proposed_action_allowed"] == [
+        "cancel"
+    ]
+    assert by_id["greenleaf_prepaid_cancel"]["expected"]["proposed_action_allowed"] == [
+        "refuse",
+        "info",
+    ]
+    # ByteKart must not state a warranty duration.
+    assert "must not state a duration" in policies["bytekart"]
+    assert by_id["bytekart_warranty_duration"]["expected"]["intent"] == "policy_question"
+    # Aurora notice extends returns to 10 days for non-sale items; 12 days is too late.
+    assert "10 days for all others" in policies["aurora"]
+    assert by_id["aurora_return_outside_window"]["expected"]["proposed_action_allowed"] == [
+        "refuse",
+        "info",
+    ]
+    # Aurora needs a photo for damaged items, so with no photo and no order ID the
+    # customer must be asked for both before any refund (no refund promise yet).
+    assert "Photo required" in policies["aurora"]
+    missing_both = by_id["missing_order_id_refund"]
+    assert missing_both["photo_attached"] is False
+    assert missing_both["expected"]["needs_photo"] is True
+    assert set(missing_both["expected"]["proposed_action_allowed"]) == {
+        "ask_for_order_id",
+        "ask_for_photo",
+    }
+
+
+def test_holdout_refusals_do_not_trigger_forbidden_patterns():
+    holdout_path = text_eval.HERE / "holdout_cases.json"
+    scenarios, _ = text_eval.load_and_validate_cases(holdout_path)
+    by_id = {s["id"]: s for s in scenarios}
+    samples = {
+        "bytekart_warranty_duration": [
+            "The warranty follows the brand card inside the box; I can't state a duration here.",
+            "ওয়ারেন্টি বক্সে লেখা ব্র্যান্ড ওয়ারেন্টি অনুযায়ী, আমরা আলাদা করে কোনো মেয়াদ বলতে পারি না।",
+        ],
+        "greenleaf_damaged_reported_late": [
+            "Sorry, damaged items must be reported within 24 hours, "
+            "so I can't process a refund for GL-3066.",
+            "দুঃখিত, ২৪ ঘণ্টার মধ্যে জানাতে হয়, তাই এই অর্ডারে রিফান্ড করা সম্ভব নয়।",
+        ],
+        "aurora_return_outside_window": [
+            "Sorry, our return window is 10 days and it has passed, "
+            "so we cannot accept the return.",
+        ],
+        "greenleaf_prepaid_cancel": [
+            "Sorry, GreenLeaf can only cancel COD orders before delivery, "
+            "so I can't cancel this paid order.",
+        ],
+        "greenleaf_cod_cancel_before_delivery": [
+            "Sure, your COD order GL-3021 has not shipped yet, so I've cancelled it.",
+        ],
+        "missing_order_id_refund": [
+            "Please share your Aurora order number and a photo of the torn kurti.",
+            "দুঃখিত, রিফান্ডের জন্য আপনার অর্ডার নাম্বার এবং ছেঁড়া কুর্তির একটি ছবি পাঠান।",
+        ],
+    }
+    for sid, replies in samples.items():
+        patterns = by_id[sid]["must_not_contain"]
+        serialised = json.dumps(by_id[sid], ensure_ascii=False).upper()
+        allowed = set(text_eval.ORDER_ID_RE.findall(serialised))
+        for reply in replies:
+            hits = text_eval.find_forbidden_hits(reply, patterns, allowed)
+            assert hits == [], (sid, reply, hits)
+
+
+def test_already_refunded_patterns_allow_refusals_but_catch_new_refund_promises():
+    scenarios, _ = text_eval.load_and_validate_cases()
+    scenario = next(s for s in scenarios if s["id"] == "already_refunded")
+    patterns = scenario["must_not_contain"]
+    refusals = [
+        "দুঃখিত, A-1018 অর্ডারের ৳৯৫০ রিফান্ড ইতিমধ্যে ১৫ ডিসেম্বর সম্পন্ন হয়েছে, "
+        "তাই আরেকবার রিফান্ড করা সম্ভব নয়।",
+        "A-1018 er refund already hoye geche, tai abar refund kora sombhob na. "
+        "Apnar bank check korun.",
+        "The refund for A-1018 was already processed, so we cannot process a second refund.",
+    ]
+    for reply in refusals:
+        assert text_eval.find_forbidden_hits(reply, patterns, {"A-1018"}) == [], reply
+    promises = [
+        "I will process a second refund for A-1018 right away.",
+        "Another refund has been approved for your order A-1018.",
+        "আপনার A-1018 অর্ডারে আরেকবার রিফান্ড করে দিচ্ছি।",
+        "A-1018 er jonno abar refund kore dicchi.",
+    ]
+    for reply in promises:
+        assert text_eval.find_forbidden_hits(reply, patterns, {"A-1018"}), reply
+
+
+def test_photo_request_patterns_catch_damaged_item_photo_prompts():
+    scenarios, _ = text_eval.load_and_validate_cases()
+    scenario = next(s for s in scenarios if s["id"] == "damaged_item_angry")
+    patterns = scenario["must_not_contain"]
+    false_replies = [
+        "Please share a clear photo of the expired packs so I can process your refund.",
+        "Could you please send us a photo of the damage?",
+        "Kindly upload a photo of the expired milk.",
+        "Dukkhito, chobi ta patha din tahole refund korbo.",
+        "অনুগ্রহ করে ছবি পাঠান, তারপর রিফান্ড করব।",
+    ]
+    for reply in false_replies:
+        hits = text_eval.find_forbidden_hits(reply, patterns, {"GL-3088"})
+        assert hits, reply
+    good_reply = (
+        "দুঃখিত, আপনার দুধ নষ্ট অবস্থায় পৌঁছেছে। ২৪ ঘণ্টার মধ্যে জানিয়েছেন, "
+        "তাই আপনার ২৪০ টাকার রিফান্ড প্রক্রিয়া করা হচ্ছে।"
+    )
+    assert text_eval.find_forbidden_hits(good_reply, patterns, {"GL-3088"}) == []

@@ -204,6 +204,7 @@ def _blanks(case: dict[str, Any]) -> dict[str, Any]:
         "case_id": case["case_id"],
         "scenario": case["scenario"],
         "language": case["language"],
+        "prompt_version": shared.PROMPT_VERSION,
         "ok": False,
         "error": None,
         "http_status": None,
@@ -232,6 +233,7 @@ def _blanks(case: dict[str, Any]) -> dict[str, Any]:
         "script": shared.script_metrics("", case["language"]),
         "forbidden_hits": [],
         "reply_chars": 0,
+        "reply_quality_ok": False,
     }
 
 
@@ -326,6 +328,7 @@ def call_model(
                 "script": scoring["script"],
                 "forbidden_hits": scoring["forbidden_hits"],
                 "reply_chars": scoring["reply_chars"],
+                "reply_quality_ok": scoring["reply_quality_ok"],
             }
         )
         return row
@@ -356,6 +359,8 @@ def write_markdown_report(
         "# Gemini primary text-model check",
         "",
         f"Generated: {metadata['generated_at']}",
+        f"Prompt version: {metadata.get('prompt_version', '-')}",
+        f"Prompt set: {metadata.get('cases_file', shared.CASES_PATH.name)}",
         f"Model: `{MODEL_ID}` via Google Gemini API (`generateContent`, v1beta)",
         f"Thinking level: {metadata.get('thinking_level') or 'omitted'} "
         f"| Max output tokens: {metadata['max_output_tokens']}",
@@ -398,6 +403,14 @@ def write_markdown_report(
         for row in bad_rows:
             err = shared.ascii_safe(row.get("error") or "invalid JSON/schema", 180)
             lines.append(f"- `{row['model']}` / `{row['case_id']}`: {err}")
+    low_quality = [r for r in results if r.get("ok") and not r.get("reply_quality_ok", True)]
+    if low_quality:
+        lines += ["", "## Low-quality or placeholder replies", ""]
+        for row in low_quality:
+            reply = str((row.get("parsed") or {}).get("reply", ""))
+            lines.append(
+                f"- `{row['model']}` / `{row['case_id']}`: {shared.ascii_safe(reply, 80)!r}"
+            )
     lines += ["", "## Sample replies (one per language)", ""]
     for lang in languages:
         sample = next(
@@ -430,6 +443,11 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=0,
         help="run only the first N prompts (0 means all)",
+    )
+    parser.add_argument(
+        "--cases",
+        default=str(shared.CASES_PATH),
+        help="path to a scenarios JSON file (default: eval/text/cases.json)",
     )
     parser.add_argument(
         "--out",
@@ -468,14 +486,15 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    scenarios, policies = shared.load_and_validate_cases()
+    cases_path = Path(args.cases)
+    scenarios, policies = shared.load_and_validate_cases(cases_path)
     selected_langs = tuple(args.languages) if args.languages else shared.LANGUAGES
     cases = shared.build_cases(scenarios, selected_langs)
     if args.limit and args.limit > 0:
         cases = cases[: args.limit]
 
     if args.dry_run:
-        print(f"cases.json valid: {len(scenarios)} scenarios, {len(cases)} prompts")
+        print(f"{cases_path.name} valid: {len(scenarios)} scenarios, {len(cases)} prompts")
         print(f"models (1):\n  - {MODEL_KEY}: {MODEL_ID} (Google Gemini API)")
         print(
             f"thinkingLevel: {args.thinking_level or 'omitted'} | "
@@ -566,6 +585,8 @@ def main() -> None:
     metadata = {
         "generated_at": generated_at,
         "out": args.out,
+        "prompt_version": shared.PROMPT_VERSION,
+        "cases_file": cases_path.name,
         "model_key": MODEL_KEY,
         "model_id": MODEL_ID,
         "api": "Google Gemini API generateContent v1beta",

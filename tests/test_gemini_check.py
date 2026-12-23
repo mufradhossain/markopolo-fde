@@ -16,12 +16,13 @@ def test_gemini_response_schema_conversion():
     schema = gemini_check.to_gemini_response_schema(gemini_check.shared.RESPONSE_SCHEMA)
     assert schema["type"] == "OBJECT"
     assert schema["required"] == list(gemini_check.shared.REQUIRED_KEYS)
-    assert schema["properties"]["language"] == {
-        "type": "STRING",
-        "enum": ["bn", "banglish", "en"],
-    }
-    assert schema["properties"]["needs_photo"] == {"type": "BOOLEAN"}
-    assert schema["properties"]["reply"] == {"type": "STRING"}
+    assert schema["properties"]["language"]["type"] == "STRING"
+    assert schema["properties"]["language"]["enum"] == ["bn", "banglish", "en"]
+    assert "description" in schema["properties"]["language"]
+    assert schema["properties"]["needs_photo"]["type"] == "BOOLEAN"
+    assert schema["properties"]["reply"]["type"] == "STRING"
+    assert "none" not in schema["properties"]["proposed_action"]["enum"]
+    assert schema["properties"]["proposed_action"]["enum"][0] == "info"
     assert "additionalProperties" not in schema
 
 

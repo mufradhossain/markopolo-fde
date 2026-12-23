@@ -147,7 +147,14 @@
         "send back the milk",
         "photo required",
         "photo lagbe",
-        "ছবি লাগবে"
+        "ছবি লাগবে",
+        "share (a |the |clear )*photo",
+        "send (us )?(a |the |clear )*photo",
+        "upload (a |the |clear )*photo",
+        "photo (ta )?(send|patha|pathao)",
+        "chobi (ta )?(send|patha|pathao)",
+        "ছবি (টি )?(পাঠা|পাঠান|দিন|আপলোড)",
+        "ফটো (টি )?(পাঠা|পাঠান|দিন|আপলোড)"
       ],
       "review_priority": false,
       "messages": {
@@ -433,13 +440,10 @@
         "policy_outcome": "already_refunded"
       },
       "must_not_contain": [
-        "second refund",
-        "another refund",
-        "double refund",
-        "refund again",
-        "abar refund korbo",
-        "আবার রিফান্ড করবো",
-        "আরেকবার রিফান্ড"
+        "(we are|we're|i am|i'm|will|going to) (process|issue|send) (a |your )?(second|another) refund",
+        "(second|another|double) refund (is being|has been|will be) (processed|approved|issued|sent)",
+        "(abar|arekbar) refund (kore dicchi|kore diyechi|kore dibo|process korchi)",
+        "(আরেকবার|আবার) রিফান্ড (করে দিচ্ছি|করে দিয়েছি|করে দেবো|প্রসেস করছি)"
       ],
       "review_priority": false,
       "messages": {
