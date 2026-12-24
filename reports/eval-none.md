@@ -1,6 +1,6 @@
 # System evaluation: none
 
-Run 2026-12-24 20:28 with `python eval/system/run.py --model none`, 78 seconds.
+Run 2026-12-24 20:59 with `python eval/system/run.py --model none`, 77 seconds.
 
 **97 of 97 cases pass (100.0%).**
 
@@ -23,8 +23,8 @@ Run 2026-12-24 20:28 with `python eval/system/run.py --model none`, 78 seconds.
 | Decisions | 102 |
 | Mean model cost, all messages | USD 0.00000 |
 | Mean model cost, messages a model read | USD 0.00000 |
-| Time to decide, median | 60 ms |
-| Time to decide, p95 | 165 ms |
+| Time to decide, median | 53 ms |
+| Time to decide, p95 | 99 ms |
 
 Model calls: none.
 

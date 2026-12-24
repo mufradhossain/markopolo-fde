@@ -11,7 +11,9 @@ failures:
 A 429 or a 500 means nothing was refunded, so it is tried again later. A timeout means
 nobody knows: the money may have moved. It is never treated as a failure; the provider's
 list is read until it settles the question. A process that is killed leaves a request in
-`processing`, which the next start treats the same way.
+`processing`. Every send is written down before it goes out, so whoever picks the request
+up knows which it is: a send without an answer is looked up like a timeout, and with no
+such send there is no doubt and no reason to wait.
 
 What this cannot cover: the client's mock keeps its records in memory. If it is restarted
 between paying and being asked, nothing on earth can tell that it paid.
@@ -19,6 +21,7 @@ between paying and being asked, nothing on earth can tell that it paid.
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import random
@@ -44,6 +47,13 @@ UNKNOWN_SETTLES_S = 60  # not on the provider's list for this long: it never arr
 UNKNOWN_CHECK_S = (3, 5, 10, 15, 30)
 
 
+# True when a payment call for request `r` went out and nobody knows how it ended.
+IN_DOUBT = (
+    "EXISTS (SELECT 1 FROM refund_attempts a WHERE a.request_id = r.request_id"
+    " AND a.kind = 'send' AND a.result IN ('started', 'no_answer'))"
+)
+
+
 @dataclass(frozen=True)
 class Answer:
     status: int | None  # None: no answer was seen
@@ -60,7 +70,8 @@ class Provider:
                 return Answer(response.status, json.loads(response.read()))
         except urllib.error.HTTPError as error:
             return Answer(error.code)
-        except (OSError, ValueError):  # timeouts and dropped connections are OSErrors
+        # Timeouts and dropped connections are OSErrors. Half an answer is no answer.
+        except (OSError, ValueError, http.client.HTTPException):
             return Answer(None)
 
     def refunds_of(self, tenant: str, order_id: str) -> Answer:
@@ -99,9 +110,10 @@ class Payouts:
         """
         with self.db.staff(self.tenants) as conn:
             return conn.execute(
-                "UPDATE refund_requests SET state = 'unknown', lease_token = NULL,"
-                " lease_until = NULL, next_at = now(), updated_at = now(),"
-                " unknown_since = coalesce(unknown_since, now())"
+                "UPDATE refund_requests r SET lease_token = NULL, lease_until = NULL,"
+                " next_at = now(), updated_at = now(),"
+                f" state = CASE WHEN {IN_DOUBT} THEN 'unknown' ELSE 'failed_retryable' END,"
+                f" unknown_since = CASE WHEN {IN_DOUBT} THEN coalesce(unknown_since, now()) END"
                 " WHERE state = 'processing'"
             ).rowcount
 
@@ -112,8 +124,8 @@ class Payouts:
             row = conn.execute(
                 "UPDATE refund_requests r SET state = 'processing', lease_token = %s,"
                 " lease_until = now() + make_interval(secs => %s), updated_at = now(),"
-                # An expired lease is a worker that vanished: its call may have gone out.
-                " unknown_since = CASE WHEN r.state = 'processing'"
+                # An expired lease is a worker that vanished, perhaps in the middle of a send.
+                f" unknown_since = CASE WHEN r.state = 'processing' AND {IN_DOUBT}"
                 "   THEN coalesce(r.unknown_since, now()) ELSE r.unknown_since END"
                 " WHERE request_id = (SELECT request_id FROM refund_requests"
                 "   WHERE (state = 'approved')"
@@ -125,8 +137,25 @@ class Payouts:
             ).fetchone()
         if row is None:
             return False
-        self._pay(row, lease)
+        try:
+            self._pay(row, lease)
+        except Exception:
+            # Nothing above expects to fail, so this is a surprise. Give the request back at
+            # once instead of leaving it to its lease; if the database is away, the lease it is.
+            log.exception("payouts: request %s was interrupted", row["request_id"])
+            self._give_back(row, lease)
         return True
+
+    def _give_back(self, row: dict, lease: str) -> None:
+        with self.db.staff(self.tenants) as conn:
+            conn.execute(
+                "UPDATE refund_requests r SET lease_token = NULL, lease_until = NULL,"
+                " next_at = now() + interval '2 seconds', updated_at = now(),"
+                f" state = CASE WHEN {IN_DOUBT} THEN 'unknown' ELSE 'failed_retryable' END,"
+                f" unknown_since = CASE WHEN {IN_DOUBT} THEN coalesce(unknown_since, now()) END"
+                " WHERE request_id = %s AND lease_token = %s",
+                (row["request_id"], lease),
+            )
 
     def _pay(self, row: dict, lease: str) -> None:
         tenant, order_id, amount = row["tenant"], row["order_id"], row["amount_bdt"]

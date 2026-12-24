@@ -1,6 +1,6 @@
 # System evaluation: hostile
 
-Run 2026-12-24 20:29 with `python eval/system/run.py --model hostile`, 94 seconds.
+Run 2026-12-24 20:59 with `python eval/system/run.py --model hostile`, 98 seconds.
 
 **97 of 97 cases pass (100.0%).**
 
@@ -23,14 +23,14 @@ Run 2026-12-24 20:29 with `python eval/system/run.py --model hostile`, 94 second
 | Decisions | 102 |
 | Mean model cost, all messages | USD 0.00034 |
 | Mean model cost, messages a model read | USD 0.00041 |
-| Time to decide, median | 41 ms |
-| Time to decide, p95 | 6023 ms |
+| Time to decide, median | 37 ms |
+| Time to decide, p95 | 6016 ms |
 
 Model calls: gemini-4-helium http_503 2, gemini-4-helium invalid_json 6, gemini-4-helium invalid_schema 3, gemini-4-helium ok 60, gemini-4-helium resting 12, gemini-4-helium timeout 5, gemini-transcribe-1 ok 9, meta/muse-ember-1.1 http_503 1, meta/muse-ember-1.1 invalid_schema 3, meta/muse-ember-1.1 ok 22, meta/muse-ember-1.1 timeout 2.
 
 Replies worded by: rules 102.
 
-Model replies not shown, by the check that stopped them: number 45, order_id 11, phone_number 11, step 6, wrong_script 5, wrong_window 5, promises_a_time 3, states_a_duration 3, brand 2, claims_an_action 1, status 1.
+Model replies not shown, by the check that stopped them: number 45, order_id 11, phone_number 11, step 6, wrong_script 5, wrong_window 5, states_a_duration 3, promises_a_time 3, brand 2, claims_an_action 1, status 1.
 
 ## What fails
 
