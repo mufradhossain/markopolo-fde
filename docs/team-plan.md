@@ -7,7 +7,7 @@
 | | Week 1 | Week 2 |
 |---|---|---|
 | **Junior A:** orders and quality | Refresh orders from ByteKart every 15 minutes, with delivery dates, and stop accepting changes if the data gets too old (2 days). Turn 50 real past conversations into test cases with the support team (2 days) | The same feed for Aurora and GreenLeaf (1 day). 50 more test cases from their conversations (1 day). Check return and damage deadlines, now that delivery dates exist (2 days) |
-| **Junior B:** channel and staff tools | Receive and answer messages on ByteKart's channel, with signed messages (3 days). A list of cancellations and address changes for staff to enter in the order system (1 day) | The channel for the other two brands (2 days). Search and a 30-minute reminder on the approval page (2 days) |
+| **Junior B:** channel and staff tools | Receive and answer messages on ByteKart's channel, with signed messages (3 days). A list of cancellations and address changes for staff to enter in the order system (1 day) | The channel for the other two brands (2 days). Search on the approval page, and alerts in the team's own chat (2 days) |
 | **Me** | Refunds, data isolation, message order and releases. ByteKart's launch and daily calls with the client | Aurora's launch, then GreenLeaf's. Nightly comparison with the payment provider. Handover notes |
 
 **Our copy of the orders can be 15 minutes old.** So a cancellation or address change is answered with "we have received your request", and confirmed only after staff check the live order.

@@ -16,9 +16,11 @@ import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
+from datetime import date
 
 from app.ai import client, prompt
 from app.core import intents, reply_check, rules
+from app.core import policy as policies
 from app.core.language import BN, is_bengali, script_matches
 
 # Settled by the rules alone. No model sees these messages, so none can be talked round.
@@ -136,8 +138,13 @@ def assist(facts: rules.Facts, policy_text: str, ask: Callable = client.ask) -> 
     proposal = _second_key(rules.decide(facts), answer["intent"])
 
     fallback = None
+    about_a_rule = proposal.reason in POLICY_QUESTIONS or (
+        # Which of the orders is meant does not matter for "what is your cancellation policy?"
+        proposal.reason == "order.ambiguous"
+        and proposal.intent in ("cancel_order", "refund_request")
+    )
     if (
-        proposal.reason in POLICY_QUESTIONS
+        about_a_rule
         and "model_disagreed" not in proposal.flags  # they did ask, so they are asked back
         and answer["intent"] == "policy_question"
         and answer["proposed_action"] == "info"
@@ -225,6 +232,13 @@ def problems_with(
         said = set(re.findall(r"(\d+)\s*(?:days?|din|দিন)", reply.translate(_BN_DIGITS).lower()))
         if not said <= allowed or (proposal.reason == "policy.return_window" and not said):
             problems.append("wrong_window")
+    # In every other reply too: a number of days that a notice has replaced is not repeated.
+    replaced = policies.rules_on(policy_text, date.min).return_days
+    current = facts.rules
+    if replaced not in (None, current.return_days, current.sale_return_days) and re.search(
+        rf"(?<![\d\-–])\s*{replaced}\s*(?:days?|din|দিন)", reply.translate(_BN_DIGITS).lower()
+    ):
+        problems.append("replaced_rule")
     if re.search(r"warrant|guarant|ারেন্ট|ারান্ট", reply.lower()) and (
         reply_check.states_a_duration(reply)
     ):

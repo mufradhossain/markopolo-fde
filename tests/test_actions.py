@@ -185,7 +185,7 @@ def test_bangla_warranty_reply_states_no_duration(db: Database) -> None:
     decision = send(db, "bytekart", "+8801711000001", "bn-warranty", 1, "ওয়ারেন্টি কত দিন?")
     assert decision.language == "bn" and decision.reason == "policy.warranty"
     assert script_matches(decision.reply, "bn")
-    assert "ওয়ারেন্টি" in decision.reply and "বাক্সে" in decision.reply
+    assert "ওয়ারেন্টি" in decision.reply and "বক্সে" in decision.reply
     assert reply_check.states_a_duration(decision.reply) is None
 
 

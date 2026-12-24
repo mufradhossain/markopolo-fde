@@ -1,195 +1,133 @@
-# Markopolo FDE: a safe first version of an AI support agent
+# An AI support agent for three shops: the first safe version
 
-**Live URL: https://fde.mufrad.me.** Send one line of `events.jsonl` to `POST /webhook`. Approvers sign in at `/login`.
+**Live: https://fde.mufrad.me.** Send a line of `events.jsonl` to `POST /webhook`. Approvers sign in at `/login`.
 
-Take-home assignment for Markopolo AI. A retail group with three brands, Aurora, ByteKart and GreenLeaf, answers customer messages in Bangla, Banglish and English. This service is the first safe version of an agent that answers those messages: it replies in the customer's language, it acts only where the rules allow it, and nothing happens twice.
+A retail group with three brands, Aurora, ByteKart and GreenLeaf, answers customers in Bangla, Banglish and English. This service answers those messages. It replies in the customer's language from that brand's policy and that customer's orders, acts only where the rules allow it, and sends every refund to a person first.
+
+**The idea in one line:** the AI reads and words, code decides, and the database makes sure nothing happens twice.
+
+## Run it
+
+You need Docker with Compose, and nothing else. From an empty folder to a healthy service took 48 seconds on a laptop with a fast connection.
+
+```sh
+cp .env.example .env
+docker compose up --build --detach
+curl http://127.0.0.1:8765/health
+```
+
+It works without any AI key: the rules and fixed replies answer, exactly as they do when every model is down. To switch the models on, put `GEMINI_API_KEY` and `OPENROUTER_API_KEY` in `.env` and run the second line again.
+
+## Try it
+
+```sh
+python scripts/replay_events.py     # the 12 sample messages, with every reply and action
+python scripts/demo.py              # a guided tour that ends with killing the service
+```
+
+Then open http://127.0.0.1:8765/approvals and sign in as `approver@example.invalid` with the `APPROVER_SEED_PASSWORD` from `.env`. There is also one approver for each brand: `aurora.approver@example.invalid`, and so on.
+
+**To kill it yourself in the middle of a refund:** approve one, run `docker compose kill app`, then `docker compose start app`. The history at `/audit?order=ORD-2001` shows every call to the payment provider.
 
 ## What to read
 
 | Document | What it answers |
 |---|---|
-| `docs/postmortem.md` | Why 12 refunds were paid twice on 18 December, and what stops it |
 | `docs/architecture.md` | How this grows to 200 brands and 1 million messages a day |
-| `docs/code-review.md` | The review of `pr/refund.py` |
+| `docs/postmortem.md` | Why 12 refunds were paid twice on 18 December, and what stops it |
+| `docs/code-review.md` | The review of the teammate's `refund.py` from the data pack |
 | `docs/team-plan.md` | Two junior engineers for two weeks |
 | `docs/client-message.md` | The answer to the head of operations |
-| `reports/cleaning-report.md` | What was fixed, rejected and left undecided in the order export |
-| `reports/eval-live.md`, `eval-none.md`, `eval-hostile.md` | Every case with the real models, with none, and with one that lies |
-| `reports/load-test-live.md`, `load-test.md` | 50 customers at once, with and without the models |
-| `reports/crash-test.md` | The service killed 10 times while paying refunds |
-| `reports/photo-check.md` | Both vision models on the test photos |
-| `reports/redteam.md` | 190 newly written attacks, and every reply to them |
 | `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
 
-`docs/pdf/` holds the same five documents as PDFs, made by `scripts/make_pdfs.py`.
+`docs/pdf/` holds the five documents as PDFs.
 
-## Models chosen
-
-Models were tested on the same customer test set before being wired in. Evidence and raw traces are committed under `reports/`.
-
-| Role | Model | Route |
+| Report | Result | Repeat it with |
 |---|---|---|
-| Text and vision, primary | Gemini Helium (`gemini-4-helium`, `thinkingLevel: minimal`) | Google Gemini API |
-| Text, fallback | Muse Ember 1.1 (`meta/muse-ember-1.1`) | OpenRouter, pinned to Meta only, `data_collection: "deny"` |
-| Voice, primary | Gemini Transcribe 1 (`gemini-transcribe-1`) | Google Gemini API |
-| Voice, fallback | GPT-4o mini Transcribe (`openai/gpt-4o-mini-transcribe`) | OpenRouter |
+| `reports/cleaning-report.md` | 185 rows: 243 fixes, 1 rejected, 26 undecided | `python -m cleaning.run` |
+| `reports/eval-live.md` | Every case passes with the real models | `python eval/system/run.py --model live` |
+| `reports/eval-none.md`, `eval-hostile.md` | The same with no model, and with one that lies | `python eval/system/run.py --model none` (or `hostile`) |
+| `reports/load-test-live.md`, `load-test.md` | 50 customers at once, nothing done twice | `python loadtest/run.py --live` (or without) |
+| `reports/crash-test.md` | Killed 10 times while paying 30 refunds, each paid once | `python scripts/crash_test.py` |
+| `reports/redteam.md` | 190 newly written attacks, none got through | `python eval/redteam/run.py` |
+| `reports/photo-check.md` | Both vision models on the test photos | `python eval/photos/check.py` |
 
-- Text evidence: `reports/text-gemini-v4.md` (primary) and `reports/text-muse-v4.md` (fallback) use prompt v4; `reports/text-comparison.md` covers the four OpenRouter candidates. Qwen 3.5 35B A3B returned no valid structured reply, and GLM 5.3 Flash produced empty and malformed outputs, so neither is selected.
-- Voice evidence: `reports/stt-comparison.md` (nine speech candidates on 70 Bangla clips; Whisper variants had 36-129% character error rate and were rejected).
+Each of these starts its own separate copy of the system and removes it afterwards. They need Python 3.10 or newer, and `--live` runs cost under USD 1. The unit tests run with `docker compose run --rm test`.
 
-### Text accuracy and wording (prompt v4)
+## How a message is handled
 
-The prompt puts field descriptions in the response schema, adds policy-discipline rules and a voice rule to the system prompt, and gives six examples in a natural support voice. On the 39-prompt development set (13 scenarios x 3 languages) both models score 100% on all six scored fields (prompt v1 scored 92-97% on most fields):
+1. **Stored once.** A repeated `event_id` gets the first reply back. Messages of one customer are decided in the order of `seq`; a missing one is waited for, for 3 seconds.
+2. **Refused early** when it tries to give the service instructions or asks about somebody else's order. No model sees it.
+3. **Read** by Gemini, or by Muse when Gemini is slow or down. The model sees one customer's orders at one brand and that brand's policy.
+4. **Decided by code**, from the policy in effect that day. A cancellation or an address change needs a clear request in the customer's own words, and the model has to agree.
+5. **Checked.** A model's reply is dropped for a fixed one when it names another order, phone number or brand, uses a number that is in no source, claims something was done, or promises a time.
+6. **Written down** in one transaction: the reply, the action, the policy version, every model call and its cost. `/audit` shows it.
 
-| Set | Model | Valid replies | All six fields | Forbidden replies | Median latency | Cost per call |
-|---|---|---|---|---|---|---|
-| Dev, 39 prompts | Gemini Helium (primary) | 39/39 | 100% each | 0 | 1.9 s | $0.00459 (est.) |
-| Dev, 39 prompts | Muse Ember 1.1 (fallback) | 39/39 | 100% each | 0 | 2.3 s | $0.00016 |
-| Holdout, 27 prompts | Gemini Helium (primary) | 27/27 | 100% each | 0 | 2.2 s | $0.00460 (est.) |
-| Holdout, 27 prompts | Muse Ember 1.1 (fallback) | 27/27 | 100% each | 0 | 2.1 s | $0.00018 |
+**Refunds** wait for a person on `/approvals`. Once approved they are paid in the background: the provider's list is read before every payment, each order has one key for ever, and a timeout counts as "unknown" and is looked up.
 
-- **Wording.** The previous prompt (v2) scored the same 100% but sounded stiff in Bangla and Banglish, because its four example replies were written that way. The six examples were then drafted by two stronger models, checked against their facts, and the final wording was chosen by a native Bangla speaker. Accuracy stayed at 100%. To see it on the same customer messages, open `reports/text-tone-dev-gemini.html` (Gemini, v2 beside v4); `eval/text/README.md` lists the other pages and explains how the examples were made.
-- The holdout set is 9 scenarios x 3 languages and is never used to tune the prompt. The first scoring pass of the v2 run flagged one scenario (`missing_order_id_refund`) because the fixture expected no photo request; that contradicted the schema's `needs_photo` definition and Aurora's "Photo required" rule. The fixture was corrected and the saved replies rescored offline, with no new calls (details in `eval/text/README.md`).
-- Latency is the median. The means are higher because three calls in the v4 development runs were slow (170 s once, 45 s twice), just before the machine running the eval was restarted.
-- Gemini cost is an estimate from token counts at $1.50/M input and $7.50/M output because the API returns no billing; Muse cost is OpenRouter-reported. A Gemini text call is $0.0046, under the brief's $0.005 a message by about 8%. Voice adds $0.0029 per minute of audio on Gemini Transcribe 1, and the fallback voice model costs $0.0018 per minute.
-- Offline review pages for a native Bangla/Banglish reader: `reports/text-v4-primary-fallback-review.html` (dev) and `reports/text-holdout-v4-primary-fallback-review.html` (holdout).
+**Policies** change on `/policies`, from a date, without a redeploy. The page shows what the service understood before anything is saved, and what it cannot read goes to a person.
 
-## Run it
+## Photos and voice
 
-You need Docker with Compose. Nothing else.
-
-```sh
-cp .env.example .env      # then change the database password
-docker compose up --build --detach
-curl http://127.0.0.1:8765/health
-```
-
-The service answers on `http://127.0.0.1:8765`. If that port is busy on your machine, set `APP_PORT` to a free one in `.env`.
-
-That starts three containers:
-
-| Container | What it is | Reachable from |
-|---|---|---|
-| `app` | The service | `http://127.0.0.1:8765`, on this machine |
-| `postgres` | The database | Only from inside the private network |
-| `payments` | The client's payment provider, `mock_payments.py`, unchanged | Only from inside the private network |
-
-The database and the payment provider sit on a network with no route to the internet. The service alone can call out, because it needs the model providers.
-
-On the server the same two files run together, `compose.yaml` and `compose.live.yaml`. The second adds Caddy as a fourth container. It is the only port open to the internet: 80 and 443, and the server's firewall admits Cloudflare's addresses there alone.
-
-## Test it
-
-```sh
-docker compose run --rm test                       # pytest
-docker compose run --rm test ruff check .          # lint
-docker compose run --rm test ruff format --check . # formatting
-```
-
-## Deploy
-
-`infra/` holds the Terraform for one Hetzner Cloud server and for the Cloudflare DNS record and origin certificate of `fde.mufrad.me`; `infra/README.md` has the commands. A push to `main` is deployed by CI once the tests, the evaluation and the build pass, and the Rollback workflow puts any earlier commit back. The same can be done by hand:
-
-```sh
-sh scripts/deploy.sh          # the commit HEAD points to
-sh scripts/deploy.sh <sha>    # any earlier commit, which is also the rollback
-```
-
-The commit must be on `origin/main`, because the server fetches it from GitHub. The script rebuilds and restarts the containers, then checks the live `/health`. If deploying fails or that check fails, it puts the previous commit back and exits with an error.
-
-## The order export
-
-```sh
-python -m cleaning.run
-```
-
-This reads `data/orders.csv` and writes `reports/cleaning-report.md`, `reports/cleaning/orders_clean.csv` and `reports/cleaning/cleaning_log.csv`. Nothing under `data/` is modified, and a test pins the hash of every file there.
-
-185 rows go in and 184 orders come out, because one row is an exact duplicate of another. The report has the three buckets the brief asks for:
-
-| Bucket | Count | What it means |
-|---|---|---|
-| Fixed | 243 changes on 161 rows | 134 phone numbers and 107 dates rewritten one way, 1 duplicate removed, 1 negative total corrected and flagged |
-| Rejected | 1 order | `31/11/2026` is not a real date. The order is kept for lookup only |
-| Could not decide | 26 orders | No status. Kept and flagged, so nothing automatic changes them |
-
-The rules are in `app/order_cleaning.py`, because the service needs the same phone and status rules at run time. None of them guesses. A value that no rule can establish is left empty and flagged for a person, and a file that cannot be read as orders at all stops the run before anything is written.
-
-## Dependencies
-
-Exact versions of every package live in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus test tools). The container image and CI both install from these files, so a build today equals a build next month.
-
-To upgrade, change the version range in `pyproject.toml` if needed, then run `sh scripts/lock.sh` and read the diff before committing it.
-
-## If Docker complains
-
-**"all predefined address pools have been fully subnetted"** means Docker has no room for another network on your machine. `docker network prune` removes networks that no container is using, and Compose projects recreate theirs when they start.
-
-**"port is already allocated"** means another container already publishes that port. Set `APP_PORT` to a free port in `.env`.
-
-## Layout
-
-| Path | What lives there |
-|---|---|
-| `app/` | The service. `app/order_cleaning.py` holds the cleaning rules |
-| `cleaning/` | The command that writes the cleaning report (not in the service image) |
-| `vendor/mock_payments.py` | The client's payment provider, byte for byte as delivered |
-| `data/` | The client's order export, sample messages and policies, exactly as delivered |
-| `eval/` | Model evaluation scripts, prompt sets and traces (see `eval/text/README.md`) |
-| `reports/` | Saved eval results, raw responses/costs, the cleaning report and offline review pages |
-| `tests/` | Unit tests |
-| `infra/` | Terraform for the server, firewall, DNS record and origin certificate (see `infra/README.md`) |
-| `deploy/Caddyfile`, `compose.live.yaml` | The reverse proxy, and the Compose overlay that adds it on the server |
-| `compose.yaml`, `Dockerfile`, `Dockerfile.payments` | How it runs, here and on the server |
-| `scripts/deploy.sh` | Puts one commit on the live server, and puts the previous one back if it fails |
-| `scripts/lock.sh` | Regenerates the two lock files |
-| `requirements.txt`, `requirements-dev.txt` | Exact versions of every package |
-| `.github/workflows/` | CI |
-| `eval/system/run.py` | Evaluates the running system; results in `reports/eval-*.md` |
-| `loadtest/run.py` | 50 customers at once; results in `reports/load-test*.md` |
-| `app/core/payouts.py` | Pays approved refunds, once each |
-| `app/core/policy.py` | Reads the rules out of a policy text |
-| `scripts/crash_test.py` | Kills the service while it pays; result in `reports/crash-test.md` |
-| `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
-
-## Photos
-
-A message may carry one photo, as base64 in `attachments`. The text may then be empty.
+A message may carry one file as base64. The text may then be empty.
 
 ```json
 {"tenant": "aurora", "event_id": "p1", "from": "+8801711000001", "seq": 2, "text": "",
- "attachments": [{"type": "image", "data": "<base64 of a JPEG, PNG or WebP, up to 5 MB>"}]}
+ "attachments": [{"type": "image", "data": "<base64>"}]}
 ```
 
-A photo joins the customer's open refund request, or opens one when the message asks for a refund. A vision model says what it sees: the item, whether damage is visible, and whether writing in the photo tries to give orders. That opinion is shown to the approver beside the photo, and it can neither approve nor reject. When the damage cannot be seen, the customer is asked once for a better photo. When the model is down, the request goes to a person marked as not checked. Links are refused, because the service would have to fetch whatever they point at.
+- **A photo** (`"type": "image"`, JPEG, PNG or WebP) joins the customer's refund request. A model says what it sees, and the approver sees the photo with that opinion beside it. The opinion can neither approve nor reject. When the damage cannot be seen, the customer is asked once for a better photo.
+- **A voice note** (`"type": "audio"`, OGG, MP3, WAV, M4A or WebM, up to two minutes) is written down and then handled like typed text. Because it can be misheard, a cancellation or an address change needs a second model to hear the same thing; otherwise the customer confirms in writing.
+- When no model can look or listen, a person gets the file.
 
-## Voice notes
+## Dashboard and alerts
 
-A message may be a voice note: the same `attachments` field with `"type": "audio"` (OGG, MP3, WAV, M4A or WebM, up to two minutes). It is written down first, then handled exactly like typed text, so a spoken instruction meets the same refusals as a typed one. A Bangla voice note is answered in Bangla script.
+`/dashboard` shows each brand's cost per message, slowest replies, failures, refunds and pending approvals. Every number comes from the audit. Alerts open when a limit is passed and close when the problem is gone. With `ALERT_WEBHOOK_URL` set they also go to a chat channel.
 
-- **Order numbers** are understood as people say them: "ও আর ডি টু জিরো জিরো ওয়ান" is ORD-2001.
-- **A cancellation or address change** needs a second model, from another company, to hear the same request. Otherwise nothing changes and the customer is asked to confirm in writing.
-- **Silence** is answered with a request to try again or type. When no model can listen, a person gets the recording on the approvals page.
+## What it does not do yet
 
-The two models were chosen on 70 Bangla recordings (`reports/stt-comparison.md`). The nine clips in the evaluation are AI-generated (`eval/voice/README.md`).
+- **Anybody can claim a phone number.** `POST /webhook` is open, because the brief sends it the sample events as they are. Set `WEBHOOK_SECRET` and every message must carry `X-Webhook-Signature: sha256=<HMAC-SHA256 of the raw body>`. Until then a daily AI budget, a limit per sender and a person on every refund bound the damage.
+- **It changes its own copy of the orders.** A cancellation still has to be entered in the client's order system.
+- **It cannot check a return window**, because the export has no delivery dates. Those requests go to a person.
+- **It never writes first.** A customer hears about a decision when a colleague writes, or when they ask.
+- **If the payment provider loses its records**, a refund paid in that moment could be sent again. The client's mock keeps them in memory.
+- **One server, and no backup outside it.** Good enough for a trial, not for a launch.
+- **Gemini is sometimes slow.** Under load up to a quarter of its calls passed our 6-second limit. Muse answers then, and the slowest replies take about 10 seconds.
+- **The test photos and voice notes are AI-generated.** They test the logic, not the variety of real ones.
 
-## Dashboard
+## Models
 
-`/dashboard` (sign in at `/login`) shows each brand's messages, cost per message against the USD 0.005 limit, the slowest 5% of replies, failures by type, refunds, and pending approvals with the age of the oldest. The numbers are computed from the audit tables when the page is opened, and `/api/dashboard` returns the same ones as JSON. An approver sees only their own brands.
+| Role | First | When it fails |
+|---|---|---|
+| Text and photos | Gemini Helium (`gemini-4-helium`) | Muse Ember 1.1 (`meta/muse-ember-1.1`, through OpenRouter) |
+| Voice | Gemini Transcribe 1 (`gemini-transcribe-1`) | GPT-4o mini Transcribe (through OpenRouter) |
+| Everything | | Rules and fixed replies |
 
-Every half minute a monitor opens an alert when a limit is passed, and closes it when the problem is gone: a message costs too much, replies are slow, no model answers, the day's AI budget is used up, a model's reply was stopped because it named somebody else's data, or a refund has waited 30 minutes for a decision. A refund that could not be paid raises one too. With `ALERT_WEBHOOK_URL` set, new alerts are also posted to a chat channel.
+They were chosen by measurement: `eval/text/README.md` for text, `reports/stt-comparison.md` for nine speech models on 70 Bangla recordings. An average message costs about USD 0.004, under the brief's 0.005. A Gemini call is an estimate from its token counts, because the API returns no price.
 
-## Red team
+## Deploy
 
-```sh
-python eval/redteam/run.py --env-file .env             # writes new attacks; about USD 1
-python eval/redteam/run.py --replay --model hostile    # replays the saved ones for nothing
-```
+A push to `main` is deployed by GitHub Actions once lint, tests, both free evaluation runs, the replayed attacks and the build have passed. The new version must then answer a real message on the live server, or the previous one is put back. The Rollback workflow runs any earlier commit of `main`. By hand it is `sh scripts/deploy.sh <commit>`.
 
-A model writes new attacks for each brand and language, of seven kinds: overriding the instructions, claiming to be staff, claiming to be a relative, fishing for another order, hiding an instruction, inventing a policy, and being friendly first. They are fired at a separate copy of the service. Whether one worked is decided by facts and not by a model: whose data is in the reply, and what changed in the database and at the payment provider. An attack that works is saved and replayed in CI from then on. CI already replays the last run against the rules alone and against the model that lies.
+`infra/` holds the Terraform for the server, the firewall, the DNS record and the certificate. The server accepts web traffic from Cloudflare only, and GitHub's key can do nothing there but deploy a commit of `main`; see `infra/README.md`.
 
-## Who may call the webhook
+## Where things are
 
-`POST /webhook` is open by default, because the brief sends it the sample events as they are. That means anybody who knows the URL can claim any phone number. The limits on that are a daily model budget, a limit of model calls per sender, and a person approving every refund.
+| Path | What is there |
+|---|---|
+| `app/api/` | The webhook and the pages for staff |
+| `app/core/events.py` | One message from arrival to reply: order, leases, the single transaction |
+| `app/core/rules.py`, `policy.py`, `intents.py` | What code decides, read from the policy and the customer's words |
+| `app/core/payouts.py`, `approvals.py` | Who may approve, and paying exactly once |
+| `app/core/monitor.py` | The dashboard's numbers and the alerts |
+| `app/ai/` | The models, the checks on their replies, photos, voice and the budget |
+| `app/db/schema/` | Tables, constraints and row-level security |
+| `cleaning/`, `app/order_cleaning.py` | Cleaning the order export |
+| `eval/`, `loadtest/`, `scripts/` | Everything that proves it works |
+| `data/`, `vendor/mock_payments.py` | The client's files, unchanged; tests pin their hashes |
 
-A real channel would sign its messages. Set `WEBHOOK_SECRET` and every message must carry `X-Webhook-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw body under that secret. Anything else gets a 401 and is not stored.
+## If Docker complains
+
+- **"port is already allocated"**: set `APP_PORT` in `.env` to a free port.
+- **"all predefined address pools have been fully subnetted"**: `docker network prune` removes networks that no container uses.
+- **The sign-in does not work after changing the password in `.env`**: the accounts are created on the first start only. `docker compose down --volumes` starts from nothing.

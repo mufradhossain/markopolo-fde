@@ -46,7 +46,7 @@ Servers, databases with a standby, backups and logs should add USD 2,000 to 3,00
 
 ## Monitoring
 
-One page per brand shows reply time (goal: 95% within 10 seconds), cost per message, how often the backup model or a template answered, handovers, and replies stopped by each check. A test customer in every cell writes every five minutes, so we notice trouble before real customers do. A person is woken only when:
+One page per brand shows reply time (goal: 95% within 10 seconds), cost per message, failures, handovers, and replies stopped by a check. *(Live today.)* A test customer in every cell writes every five minutes, so we notice trouble before real customers do. A person is woken only when:
 
 - a refund is unsettled after 10 minutes, or the nightly comparison with the provider disagrees;
 - a reply was stopped because it named another customer's order;

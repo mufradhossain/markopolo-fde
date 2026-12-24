@@ -5,8 +5,8 @@ that the rules filled in from the customer's own orders and this brand's policy,
 template can say "within {days} days" but can never itself contain a number of days, an
 order ID, an amount or a date. tests/test_templates.py holds every template to that.
 
-The wording is provisional until a native speaker has read it, and it is written in the
-voice the candidate chose for the model's examples: polite, everyday, never stiff.
+The wording follows the voice the candidate, a native Bangla speaker, chose for the
+model's examples: polite, everyday, never stiff.
 
 A missing placeholder is an error, not an empty string: a reply with a hole in it must
 never reach a customer.
