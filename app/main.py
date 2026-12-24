@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from app import __version__
 from app.ai.budget import budget
-from app.api import approver, dashboard, health, staff, webhook
+from app.api import approver, audit, dashboard, health, policies, staff, webhook
 from app.config import get_settings
 from app.core import events, monitor, payouts
 from app.core.security import LoginThrottle
@@ -95,6 +95,8 @@ def create_app() -> FastAPI:
     application.include_router(webhook.router)
     application.include_router(approver.router)
     application.include_router(staff.router)
+    application.include_router(audit.router)
+    application.include_router(policies.router)
     application.include_router(dashboard.router)
 
     @application.middleware("http")
@@ -105,8 +107,8 @@ def create_app() -> FastAPI:
             return JSONResponse({"detail": "The message is too large."}, status_code=413)
         return await call_next(request)
 
-    @application.exception_handler(staff.NotSignedIn)
-    def to_sign_in(request: Request, error: staff.NotSignedIn) -> RedirectResponse:
+    @application.exception_handler(approver.NotSignedIn)
+    def to_sign_in(request: Request, error: approver.NotSignedIn) -> RedirectResponse:
         return RedirectResponse("/login", status_code=303)
 
     return application

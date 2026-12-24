@@ -1,4 +1,4 @@
-"""What approvers do and look up: decisions on refunds, the audit, and policy versions.
+"""What waits for a person: refunds to decide on, and conversations to take over.
 
 Every route needs a signed-in approver and reads through the staff scope of that person's
 brands, so another brand's request is "not found" and never "not allowed". The session
@@ -7,35 +7,183 @@ cookie is SameSite=Lax: a form on another site cannot post with it.
 
 from __future__ import annotations
 
-import hashlib
 import html
-import json
-from datetime import date, datetime, timedelta, timezone
+from typing import Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, Field
 
-from app.api.approver import _approver, _mask_phone, _page, photo_block, voice_player
-from app.core import approvals, policy
+from app.api import words
+from app.api.approver import signed_in
+from app.api.layout import ago, mask_phone, page
+from app.core import approvals
 
 router = APIRouter(tags=["staff"])
-DHAKA = timezone(timedelta(hours=6))
-MAX_POLICY_CHARS = 20_000
 
 
-class NotSignedIn(Exception):
-    """Pages send the person to the sign-in form; the API answers 401."""
+STYLE = """
+.split { display: grid; gap: 1.75rem; grid-template-columns: 3fr 2fr; align-items: start; }
+@media (max-width: 56rem) { .split { grid-template-columns: 1fr; } }
+.refund { display: grid; gap: 1.1rem; grid-template-columns: 10.5rem 1fr; }
+.refund.plain { grid-template-columns: 1fr; }
+@media (max-width: 34rem) { .refund { grid-template-columns: 1fr; } }
+.amount { font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; }
+.head .tag { margin-left: auto; }
+.doubt { background: #fdf0d5; color: var(--warn); border-radius: 8px; padding: .5rem .75rem; }
+"""
+PHOTO_STYLE = "max-width:100%;max-height:22rem;border-radius:8px;display:block"
+OPINIONS = {
+    "damage_seen": "damage is visible",
+    "no_damage_seen": "no damage is visible",
+    "other_item": "this looks like a different item",
+    "unclear": "the photo is too unclear to tell",
+    "writing_in_photo": "careful, writing in this photo gives instructions",
+}
 
 
-def signed_in(request: Request) -> dict:
-    who = _approver(request)
-    if who is None:
-        if request.url.path.startswith("/api/"):
-            raise HTTPException(401, "Sign in first.")
-        raise NotSignedIn()
-    return who
+def photo_opinion(row: dict) -> str:
+    """The model's opinion on a photo, marked as one."""
+    opinion = row["photo_check"] or {}
+    said = OPINIONS.get(opinion.get("verdict", ""))
+    if not said:
+        return "The AI did not check this photo. Look closely."
+    seen = ". ".join(
+        text[0].upper() + text[1:]
+        for text in (str(opinion.get(key) or "") for key in ("item_seen", "where"))
+        if text
+    )
+    return f"AI opinion: {said}. {seen}"
+
+
+def photo_image(row: dict) -> str:
+    number = int(row["photo_id"])
+    return (
+        f'<a href="/photos/{number}"><img src="/photos/{number}" style="{PHOTO_STYLE}"'
+        ' alt="Photo from the customer"></a>'
+    )
+
+
+def photo_block(row: dict) -> str:
+    if not row["photo_id"]:
+        return ""
+    return f"{photo_image(row)}<p class=soft>{html.escape(photo_opinion(row))}</p>"
+
+
+def voice_player(voice: dict | None) -> str:
+    """The recording itself, for a person to judge with their own ears."""
+    if not voice:
+        return ""
+    number = int(voice["attachment_id"])
+    return f'<audio controls preload="none" src="/voice/{number}">Voice note</audio>'
+
+
+@router.get("/approvals", include_in_schema=False)
+def approvals_page(request: Request, who: dict = Depends(signed_in)) -> HTMLResponse:
+    with request.app.state.db.staff(who["tenants"]) as conn:
+        refunds = conn.execute(
+            "SELECT r.*, o.item, d.input_text FROM refund_requests r"
+            " LEFT JOIN orders o ON o.tenant = r.tenant AND o.order_id = r.order_id"
+            " LEFT JOIN decisions d ON d.decision_id = r.decision_id"
+            " WHERE r.state NOT IN ('succeeded', 'rejected', 'withdrawn')"
+            " ORDER BY r.state NOT IN ('pending_approval', 'failed_final'),"
+            " r.state <> 'awaiting_photo', r.created_at"
+        ).fetchall()
+        handovers = conn.execute(
+            "SELECT h.*, d.input_text FROM handovers h"
+            " LEFT JOIN decisions d ON d.decision_id = h.decision_id"
+            " WHERE h.state = 'open' ORDER BY h.created_at"
+        ).fetchall()
+        alerts = conn.execute(
+            "SELECT count(*) AS n FROM alerts WHERE resolved_at IS NULL"
+        ).fetchone()["n"]
+    warning = (
+        f'<p class="notice" role="alert">{alerts} alert{"" if alerts == 1 else "s"} open.'
+        ' <a href="/dashboard">See the dashboard</a></p>'
+        if alerts
+        else ""
+    )
+    nothing = '<div class="card empty">Nothing is waiting here.</div>'
+    return page(
+        "Approvals",
+        "<h1>Approvals</h1>"
+        '<p class="lead">No refund is paid until a person approves it here.</p>'
+        f'{warning}<div class="split"><section><h2>Refunds ({len(refunds)})</h2>'
+        + ("".join(_refund(row, who["names"]) for row in refunds) or nothing)
+        + f"</section><section><h2>Conversations for a person ({len(handovers)})</h2>"
+        + ("".join(_handover(row, who["names"]) for row in handovers) or nothing)
+        + "</section></div>",
+        who=who,
+        here="/approvals",
+        style=STYLE,
+    )
+
+
+def _refund(r: dict[str, Any], names: dict[str, str]) -> str:
+    e = html.escape
+    label, colour = words.STATES[r["state"]]
+    said = f"<blockquote>{e(r['input_text'])}</blockquote>" if r["input_text"] else ""
+    opinion = ""
+    if r["photo_id"]:
+        clear = (r["photo_check"] or {}).get("verdict") == "damage_seen"
+        opinion = f'<p class="small{"" if clear else " doubt"}">{e(photo_opinion(r))}</p>'
+    item = f" · {e(r['item'])}" if r["item"] else ""
+    text = (
+        f'<div class="head"><span class="amount">BDT {r["amount_bdt"]:,}</span>'
+        f'<span class="tag {colour}">{e(label)}</span></div>'
+        f"<div>{e(r['order_id'])}{item} · {e(names[r['tenant']])}</div>"
+        f'<div class="soft small">{e(mask_phone(r["customer"]))} · {ago(r["created_at"])}</div>'
+        f"{said}{opinion}{_decision_form(r)}"
+    )
+    if r["photo_id"]:
+        return (
+            f'<article class="card refund"><div>{photo_image(r)}</div><div>{text}</div></article>'
+        )
+    return f'<article class="card refund plain"><div>{text}</div></article>'
+
+
+def _decision_form(row: dict) -> str:
+    """The buttons a request offers in its state; none while it is being paid."""
+    state, number = row["state"], row["request_id"]
+    history = f'<a href="/audit?order={html.escape(row["order_id"])}">History</a>'
+    if state not in ("awaiting_photo", "pending_approval", "failed_final"):
+        by = html.escape(row["decided_name"] or "")
+        return f'<p class="small">Approved by {by}. {history}</p>'
+    photo = (
+        '<label class="check"><input type="checkbox" name="photo_seen" value="true">'
+        " I have seen a photo of the damage myself</label>"
+        if state == "awaiting_photo"
+        else ""
+    )
+    buttons = (
+        '<button class="main" name="decision" value="retry">Try to pay again</button>'
+        if state == "failed_final"
+        else '<button class="main" name="decision" value="approve">Approve</button>'
+        '<button class="stop" name="decision" value="reject">Reject</button>'
+    )
+    return (
+        f'<form method="post" action="/approvals/{number}">{photo}'
+        f'<label for="note{number}">Note for the record (optional)</label>'
+        f'<input id="note{number}" name="note" maxlength="500">'
+        f'<div class="buttons">{buttons}{history}</div></form>'
+    )
+
+
+def _handover(h: dict[str, Any], names: dict[str, str]) -> str:
+    e = html.escape
+    why = str(h["context"].get("why", h["reason"]))
+    voice = h["context"].get("voice_id")
+    said = f"<blockquote>{e(h['input_text'])}</blockquote>" if h["input_text"] else ""
+    return (
+        f'<article class="card"><strong>{e(words.REASONS.get(why, why))}</strong>{said}'
+        f"{voice_player({'attachment_id': voice} if voice else None)}"
+        f'<div class="soft small">{e(names[h["tenant"]])} · {e(mask_phone(h["customer"]))}'
+        f" · {ago(h['created_at'])}</div>"
+        f'<form class="buttons" method="post" action="/handovers/{h["handover_id"]}/resolve">'
+        "<button>Mark as handled</button>"
+        f'<a href="/audit?decision={h["decision_id"]}">Details</a></form></article>'
+    )
 
 
 # ---------------------------------------------------------------------- refunds
@@ -56,7 +204,7 @@ def list_refunds(request: Request, who: dict = Depends(signed_in)) -> list[dict]
             " FROM refund_requests"
             " ORDER BY request_id DESC LIMIT 200"
         ).fetchall()
-    return [{**row, "customer": _mask_phone(row["customer"])} for row in rows]
+    return [{**row, "customer": mask_phone(row["customer"])} for row in rows]
 
 
 @router.post("/api/approvals/{request_id}")
@@ -91,11 +239,13 @@ def decide_form(
             request.app.state.db, who, request_id, decision, note=note, photo_seen=photo_seen
         )
     except approvals.CannotDecide as error:
-        return _page(
+        return page(
             "Not changed",
             f'<h1>Nothing was changed</h1><p class="notice" role="alert">'
-            f'{html.escape(error.detail)}</p><p><a href="/approvals">Back</a></p>',
-            error.status,
+            f'{html.escape(error.detail)}</p><p><a href="/approvals">Back to approvals</a></p>',
+            who=who,
+            here="/approvals",
+            status=error.status,
         )
     return RedirectResponse("/approvals", status_code=303)
 
@@ -130,238 +280,4 @@ def attachment(attachment_id: int, request: Request, who: dict = Depends(signed_
             "Content-Security-Policy": "default-src 'none'; sandbox",
             "X-Content-Type-Options": "nosniff",
         },
-    )
-
-
-# ------------------------------------------------------------------------ audit
-
-
-def _trail(request: Request, who: dict, order: str, decision_id: int | None) -> dict:
-    where, params = ("d.decision_id = %s", [decision_id]) if decision_id else ("true", [])
-    if order:
-        where, params = "d.order_id = %s", [order.strip().upper()]
-    with request.app.state.db.staff(who["tenants"]) as conn:
-        decisions = conn.execute(
-            "SELECT d.*, coalesce((SELECT jsonb_agg(jsonb_build_object('kind', a.kind,"
-            " 'order_id', a.order_id, 'params', a.params)) FROM actions a"
-            " WHERE a.decision_id = d.decision_id), '[]') AS actions"
-            f" FROM decisions d WHERE {where} ORDER BY d.decision_id DESC LIMIT 100",
-            params,
-        ).fetchall()
-        refunds = []
-        if order:
-            refunds = conn.execute(
-                "SELECT r.*, coalesce((SELECT jsonb_agg(jsonb_build_object('at', t.at, 'kind',"
-                " t.kind, 'result', t.result, 'http_status', t.http_status, 'latency_ms',"
-                " t.latency_ms) ORDER BY t.attempt_id) FROM refund_attempts t"
-                " WHERE t.request_id = r.request_id), '[]') AS provider_calls"
-                " FROM refund_requests r WHERE r.order_id = %s ORDER BY r.request_id",
-                (order.strip().upper(),),
-            ).fetchall()
-    for row in [*decisions, *refunds]:
-        row["customer"] = _mask_phone(row["customer"])
-        row.pop("lease_token", None)
-    return {"decisions": decisions, "refunds": refunds}
-
-
-@router.get("/api/audit")
-def audit_api(
-    request: Request,
-    order: str = "",
-    decision: int | None = None,
-    who: dict = Depends(signed_in),
-) -> dict:
-    return _trail(request, who, order, decision)
-
-
-@router.get("/audit", include_in_schema=False)
-def audit_page(
-    request: Request,
-    order: str = "",
-    decision: int | None = None,
-    who: dict = Depends(signed_in),
-) -> HTMLResponse:
-    trail = _trail(request, who, order, decision)
-    e = html.escape
-    blocks = [
-        '<h1>Audit</h1><p><a href="/approvals">Approvals</a></p>'
-        '<form method="get" action="/audit"><label for="order">Order ID</label>'
-        f'<input id="order" name="order" value="{e(order)}"> <button>Find</button></form>'
-    ]
-    for r in trail["refunds"]:
-        calls = "".join(
-            f"<li>{e(str(c['at'])[:19])} · {e(c['kind'])}: {e(c['result'])}"
-            f" (HTTP {c['http_status'] or 'none'}, {c['latency_ms'] or '?'} ms)</li>"
-            for c in r["provider_calls"]
-        )
-        blocks.append(
-            f'<div class="card"><strong>Refund #{r["request_id"]} · {e(r["tenant"])} · '
-            f"{e(r['order_id'])} · BDT {r['amount_bdt']:,} · {e(r['state'])}</strong>"
-            f"<div>Decided by {e(r['decided_name'] or 'nobody yet')}"
-            f" {e(_time(r['decided_at']))} {e(r['decision_note'])}</div>"
-            f"<div>Provider refund: {e(r['provider_refund_id'] or 'none')}</div>"
-            f"{photo_block(r)}<ul>{calls}</ul></div>"
-        )
-    for d in trail["decisions"]:
-        detail = json.dumps(
-            {"details": d["details"], "actions": d["actions"], "flags": d["flags"]},
-            ensure_ascii=False,
-            indent=1,
-            default=str,
-        )
-        blocks.append(
-            f'<div class="card"><strong>#{d["decision_id"]} · {e(d["tenant"])} · '
-            f"{e(d['outcome'])} · {e(d['reason'])}</strong> <small>{e(_time(d['decided_at']))} · "
-            f"{e(d['customer'])} · by {e(d['actor'])} · policy v{d['policy_version']}</small>"
-            f"<div>Message: {e(d['input_text'] or '-')}</div>"
-            f"{voice_player(d['details'].get('voice'))}"
-            f"<div>Reply: {e(d['reply'] or '-')}</div>"
-            f"<details><summary>Inputs and checks</summary><pre>{e(detail)}</pre></details></div>"
-        )
-    return _page("Audit", "".join(blocks))
-
-
-def _time(value: datetime | None) -> str:
-    return value.astimezone(DHAKA).strftime("%d %b %Y %H:%M:%S") if value else ""
-
-
-# --------------------------------------------------------------------- policies
-
-
-class NewPolicy(BaseModel):
-    tenant: str
-    effective_on: date
-    text: str = Field(min_length=20, max_length=MAX_POLICY_CHARS)
-    confirm: bool = False
-
-
-def _add_policy(request: Request, who: dict, new: NewPolicy) -> dict:
-    """Preview without `confirm`; add a version with it. An old version is never edited."""
-    if new.tenant not in who["tenants"]:
-        raise HTTPException(404, "There is no such brand on your account.")
-    today = datetime.now(DHAKA).date()
-    if new.effective_on < today:
-        raise HTTPException(422, "The effective date cannot be in the past.")
-    text = new.text.replace("\r\n", "\n").strip() + "\n"
-    understood = policy.rules_on(text, new.effective_on).understood()
-    answer = {
-        "tenant": new.tenant,
-        "effective_on": new.effective_on.isoformat(),
-        "understood": understood,
-        "saved": False,
-    }
-    if not new.confirm:
-        return answer
-    try:
-        with request.app.state.db.staff(who["tenants"]) as conn:
-            row = conn.execute(
-                "INSERT INTO policy_versions"
-                " (tenant, version, effective_on, sha256, title, text, source, created_by)"
-                " SELECT %s, max(version) + 1, %s, %s, max(title), %s, 'upload', %s"
-                " FROM policy_versions WHERE tenant = %s RETURNING version",
-                (
-                    new.tenant,
-                    new.effective_on,
-                    hashlib.sha256(text.encode()).hexdigest(),
-                    text,
-                    f"human:{who['approver_id']}",
-                    new.tenant,
-                ),
-            ).fetchone()
-    except UniqueViolation:
-        raise HTTPException(409, "Somebody added a version just now. Look at it first.") from None
-    return {**answer, "saved": True, "version": row["version"]}
-
-
-@router.post("/api/policies")
-def add_policy_api(new: NewPolicy, request: Request, who: dict = Depends(signed_in)) -> dict:
-    return _add_policy(request, who, new)
-
-
-@router.get("/policies", include_in_schema=False)
-def policies_page(
-    request: Request, tenant: str = "", who: dict = Depends(signed_in)
-) -> HTMLResponse:
-    return _policies(request, who, tenant)
-
-
-@router.post("/policies", include_in_schema=False)
-def policies_form(
-    request: Request,
-    tenant: str = Form(...),
-    effective_on: date = Form(...),
-    text: str = Form(..., min_length=20, max_length=MAX_POLICY_CHARS),
-    confirm: bool = Form(False),
-    who: dict = Depends(signed_in),
-) -> HTMLResponse:
-    new = NewPolicy(tenant=tenant, effective_on=effective_on, text=text, confirm=confirm)
-    try:
-        return _policies(request, who, tenant, new, _add_policy(request, who, new))
-    except HTTPException as error:
-        return _policies(request, who, tenant, new, {"error": error.detail}, error.status_code)
-
-
-def _policies(
-    request: Request,
-    who: dict,
-    tenant: str,
-    new: NewPolicy | None = None,
-    result: dict | None = None,
-    status: int = 200,
-) -> HTMLResponse:
-    e = html.escape
-    tenant = tenant if tenant in who["tenants"] else who["tenants"][0]
-    with request.app.state.db.staff(who["tenants"]) as conn:
-        versions = conn.execute(
-            "SELECT version, effective_on, text, created_by FROM policy_versions"
-            " WHERE tenant = %s ORDER BY effective_on DESC, version DESC",
-            (tenant,),
-        ).fetchall()
-    today = datetime.now(DHAKA).date()
-    current = next(v for v in versions if v["effective_on"] <= today)
-    result = result or {}
-    message = ""
-    if "error" in result:
-        message = f'<p class="notice" role="alert">{e(result["error"])}</p>'
-    elif result:
-        rules = "".join(
-            f"<li>{e(name.replace('_', ' '))}: {e(str(value))}</li>"
-            for name, value in result["understood"].items()
-        )
-        head = (
-            f"Saved as version {result['version']}, from {result['effective_on']}."
-            if result["saved"]
-            else "Nothing is saved yet. This is what the service understood:"
-        )
-        message = (
-            f'<div class="card" role="status"><strong>{e(head)}</strong><ul>{rules}</ul>'
-            "Anything missing from this list will be decided by a person.</div>"
-        )
-    draft = new.text if new and not result.get("saved") else current["text"]
-    preview = bool(result) and "error" not in result and not result["saved"]
-    tabs = " · ".join(f'<a href="/policies?tenant={e(t)}">{e(t)}</a>' for t in who["tenants"])
-    listed = "".join(
-        f"<details><summary>Version {v['version']}, from {v['effective_on']}"
-        f"{' (in effect)' if v is current else ''} <small>{e(v['created_by'])}</small></summary>"
-        f"<pre>{e(v['text'])}</pre></details>"
-        for v in versions
-    )
-    day = new.effective_on if new else today
-    return _page(
-        "Policies",
-        f'<h1>Policies: {e(tenant)}</h1><p><a href="/approvals">Approvals</a> · {tabs}</p>{message}'
-        '<form method="post" action="/policies">'
-        f'<input type="hidden" name="tenant" value="{e(tenant)}">'
-        '<label for="effective_on">In effect from</label>'
-        f'<input id="effective_on" name="effective_on" type="date" value="{day}" min="{today}">'
-        '<label for="text">Policy text</label>'
-        f'<textarea id="text" name="text" rows="14">{e(draft)}</textarea>'
-        '<button type="submit">Check it</button> '
-        + (
-            '<button type="submit" name="confirm" value="true">Save this version</button>'
-            if preview
-            else ""
-        )
-        + f"</form><h2>Versions</h2>{listed}",
-        status,
     )

@@ -12,31 +12,19 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app.api.approver import _page
-from app.api.staff import signed_in
+from app.api import words
+from app.api.approver import signed_in
+from app.api.layout import page
 from app.core import monitor
 
 router = APIRouter(tags=["dashboard"])
 Period = Literal["hour", "day", "week"]
 NAMES = {"hour": "Last hour", "day": "Last 24 hours", "week": "Last 7 days"}
-STATES = {
-    "awaiting_photo": "Waiting for a photo",
-    "pending_approval": "Waiting for approval",
-    "approved": "Approved, being paid",
-    "processing": "Being paid",
-    "failed_retryable": "Being paid again",
-    "unknown": "Checking with the provider",
-    "failed_final": "Could not be paid",
-    "succeeded": "Paid",
-    "rejected": "Rejected",
-}
 COLUMN_NAMES = {"hour": "5 minutes", "day": "hour", "week": "day"}
 
 # Ink and surface, one accent for data, and two status colours that never appear without
 # their word beside them.
 STYLE = """
-<style>
-body { max-width: 72rem; background: #f9f9f9; color: #191919; }
 nav.period { display: flex; gap: .25rem; flex-wrap: wrap; margin: 1rem 0; }
 nav.period a { padding: .3rem .75rem; border-radius: 6px; color: #191919; text-decoration: none; }
 nav.period a[aria-current] { background: #191919; color: #fff; }
@@ -69,7 +57,6 @@ nav.period a:focus-visible, summary:focus-visible { outline: 2px solid #257de0; 
 .brand tr.zero { color: #767676; }
 svg { display: block; width: 100%; height: auto; }
 summary { cursor: pointer; color: #666; font-size: .82rem; margin-top: .3rem; }
-</style>
 """
 
 
@@ -108,28 +95,31 @@ def dashboard(
     request: Request, period: Period = "day", who: dict = Depends(signed_in)
 ) -> HTMLResponse:
     data = _load(request, period, who)
-    names = request.app.state.brand_names
+    names = who["names"]
     links = "".join(
         f'<a href="/dashboard?period={key}"{" aria-current=page" if key == period else ""}>'
         f"{label}</a>"
         for key, label in NAMES.items()
     )
-    return _page(
+    return page(
         "Dashboard",
-        STYLE + '<h1>Dashboard</h1><p><a href="/approvals">Approvals</a> ·'
-        ' <a href="/audit">Audit</a> · <a href="/policies">Policies</a></p>'
+        "<h1>Dashboard</h1>"
+        '<p class="lead">Cost, speed and failures of each brand, straight from the audit.</p>'
         + _alerts(data["alerts"], names)
         + f'<nav class="period" aria-label="Period">{links}</nav>'
         + '<div class="brands">'
         + "".join(_brand(brand, names[brand["tenant"]], period) for brand in data["brands"])
         + "</div>",
+        who=who,
+        here="/dashboard",
+        style=STYLE,
         head='<meta http-equiv="refresh" content="60">',
     )
 
 
 def _alerts(alerts: list[dict], names: dict[str, str]) -> str:
     if not alerts:
-        return '<p class="calm" role="status">✓ No alerts. Everything is within its limits.</p>'
+        return '<p class="calm" role="status">✓ No alerts right now.</p>'
     rows = "".join(
         f"<li><strong>⚠ {html.escape(names[a['tenant']])}</strong>"
         f"<span>{html.escape(a['message'])}</span>"
@@ -178,7 +168,7 @@ def _brand(b: dict[str, Any], name: str, period: str) -> str:
         for kind, n in b["failures"].items()
     )
     refunds = "".join(
-        f"<tr><td>{html.escape(STATES.get(r['state'], r['state']))}</td><td>{r['n']}</td>"
+        f"<tr><td>{html.escape(words.STATES[r['state']][0])}</td><td>{r['n']}</td>"
         f"<td>{r['amount_bdt']:,}</td></tr>"
         for r in b["refunds"]
     )

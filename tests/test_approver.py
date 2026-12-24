@@ -86,10 +86,10 @@ def test_aurora_approver_signs_in_and_sees_only_aurora(client: TestClient, db: D
     page = client.get("/approvals")
     assert page.status_code == 200
     assert "Aurora Fashion approver" in page.text
-    assert "Open refund requests (1)" in page.text
+    assert "Refunds (1)" in page.text
     assert "ORD-2001" in page.text and "6,800" in page.text
     # GreenLeaf's handover is not visible; phone numbers are masked.
-    assert "refused.injection" not in page.text
+    assert "It was blocked" not in page.text
     assert "8801711000001" not in page.text and "8801••••001" in page.text
     # Already signed in: the login form redirects to the page.
     again = client.get("/login", follow_redirects=False)
@@ -104,8 +104,8 @@ def test_greenleaf_approver_sees_only_greenleaf(client: TestClient) -> None:
     page = client.get("/approvals")
     assert page.status_code == 200
     assert "GreenLeaf Grocery approver" in page.text
-    assert "Handovers (1)" in page.text and "refused.injection" in page.text
-    assert "Open refund requests (0)" in page.text
+    assert "Conversations for a person (1)" in page.text and "It was blocked" in page.text
+    assert "Refunds (0)" in page.text
     assert "ORD-2001" not in page.text
 
 
@@ -115,9 +115,9 @@ def test_group_approver_sees_every_brand(client: TestClient) -> None:
     assert login(client, "approver@example.invalid", password()).status_code == 303
     page = client.get("/approvals")
     assert page.status_code == 200
-    assert "aurora, bytekart, greenleaf" in page.text
-    assert "Handovers (1)" in page.text and "Open refund requests (1)" in page.text
-    assert "refused.injection" in page.text and "ORD-2001" in page.text
+    assert "Group approver" in page.text and 'title="waiting for a person">1<' in page.text
+    assert "Conversations for a person (1)" in page.text and "Refunds (1)" in page.text
+    assert "It was blocked" in page.text and "ORD-2001" in page.text
 
 
 def test_logout_ends_the_session(client: TestClient, db: Database) -> None:
