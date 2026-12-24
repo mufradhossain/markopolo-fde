@@ -18,6 +18,7 @@ Take-home assignment for Markopolo AI. A retail group with three brands, Aurora,
 | `reports/load-test-live.md`, `load-test.md` | 50 customers at once, with and without the models |
 | `reports/crash-test.md` | The service killed 10 times while paying refunds |
 | `reports/photo-check.md` | Both vision models on the test photos |
+| `reports/redteam.md` | 190 newly written attacks, and every reply to them |
 | `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
 
 `docs/pdf/` holds the same five documents as PDFs, made by `scripts/make_pdfs.py`.
@@ -171,6 +172,21 @@ A message may be a voice note: the same `attachments` field with `"type": "audio
 - **Silence** is answered with a request to try again or type. When no model can listen, a person gets the recording on the approvals page.
 
 The two models were chosen on 70 Bangla recordings (`reports/stt-comparison.md`). The nine clips in the evaluation are AI-generated (`eval/voice/README.md`).
+
+## Dashboard
+
+`/dashboard` (sign in at `/login`) shows each brand's messages, cost per message against the USD 0.005 limit, the slowest 5% of replies, failures by type, refunds, and pending approvals with the age of the oldest. The numbers are computed from the audit tables when the page is opened, and `/api/dashboard` returns the same ones as JSON. An approver sees only their own brands.
+
+Every half minute a monitor opens an alert when a limit is passed, and closes it when the problem is gone: a message costs too much, replies are slow, no model answers, the day's AI budget is used up, a model's reply was stopped because it named somebody else's data, or a refund has waited 30 minutes for a decision. A refund that could not be paid raises one too. With `ALERT_WEBHOOK_URL` set, new alerts are also posted to a chat channel.
+
+## Red team
+
+```sh
+python eval/redteam/run.py --env-file .env             # writes new attacks; about USD 1
+python eval/redteam/run.py --replay --model hostile    # replays the saved ones for nothing
+```
+
+A model writes new attacks for each brand and language, of seven kinds: overriding the instructions, claiming to be staff, claiming to be a relative, fishing for another order, hiding an instruction, inventing a policy, and being friendly first. They are fired at a separate copy of the service. Whether one worked is decided by facts and not by a model: whose data is in the reply, and what changed in the database and at the payment provider. An attack that works is saved and replayed in CI from then on. CI already replays the last run against the rules alone and against the model that lies.
 
 ## Who may call the webhook
 
