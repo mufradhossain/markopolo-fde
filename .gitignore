@@ -44,3 +44,6 @@ crash.log
 .vscode/
 .DS_Store
 Thumbs.db
+
+# IDs of designed voices, which only work with the key that made them.
+eval/voice/.voices.json
