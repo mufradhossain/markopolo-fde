@@ -9,13 +9,14 @@
 # server ran before is put back and the script exits with an error.
 #
 # Needs git, ssh, curl and terraform. Terraform only reads the server's address
-# from the local state in infra/, so no cloud token is needed.
+# from the local state in infra/, so no cloud token is needed. Where that state is
+# missing (CI, a second checkout), set FDE_SERVER and FDE_URL instead.
 set -eu
 cd "$(dirname "$0")/.."
 
 SHA=$(git rev-parse --verify "${1:-HEAD}^{commit}")
-SERVER=$(terraform -chdir=infra output -raw server_ipv4)
-URL=$(terraform -chdir=infra output -raw url)
+SERVER=${FDE_SERVER:-$(terraform -chdir=infra output -raw server_ipv4)}
+URL=${FDE_URL:-$(terraform -chdir=infra output -raw url)}
 KEY=${FDE_SSH_KEY:-$HOME/.ssh/markopolo_fde}
 COMPOSE="docker compose -f compose.yaml -f compose.live.yaml"
 
