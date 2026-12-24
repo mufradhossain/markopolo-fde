@@ -56,7 +56,7 @@ services:
       OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai}
       MODEL_DAILY_BUDGET_USD: ${MODEL_DAILY_BUDGET_USD:-10}
       ORDER_GRACE_SECONDS: ${ORDER_GRACE_SECONDS:-3}
-      PROCESSING_LEASE_SECONDS: ${PROCESSING_LEASE_SECONDS:-20}
+      PROCESSING_LEASE_SECONDS: ${PROCESSING_LEASE_SECONDS:-30}
       SESSION_HOURS: ${SESSION_HOURS:-12}
     ports:
       # On this machine only, and only on the loopback address. 8000 is left alone,
@@ -93,7 +93,7 @@ services:
       # Fixed for tests only. A real deployment sets its own.
       APPROVER_SEED_PASSWORD: test-approver-password
       ORDER_GRACE_SECONDS: "3"
-      PROCESSING_LEASE_SECONDS: "20"
+      PROCESSING_LEASE_SECONDS: "30"
     depends_on:
       postgres:
         condition: service_healthy

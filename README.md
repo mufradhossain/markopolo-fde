@@ -14,9 +14,10 @@ Take-home assignment for Markopolo AI. A retail group with three brands, Aurora,
 | `docs/team-plan.md` | Two junior engineers for two weeks |
 | `docs/client-message.md` | The answer to the head of operations |
 | `reports/cleaning-report.md` | What was fixed, rejected and left undecided in the order export |
-| `reports/eval-live.md`, `eval-none.md`, `eval-hostile.md` | 78 cases with the real models, with none, and with one that lies |
+| `reports/eval-live.md`, `eval-none.md`, `eval-hostile.md` | Every case with the real models, with none, and with one that lies |
 | `reports/load-test-live.md`, `load-test.md` | 50 customers at once, with and without the models |
 | `reports/crash-test.md` | The service killed 10 times while paying refunds |
+| `reports/photo-check.md` | Both vision models on the test photos |
 | `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
 
 `docs/pdf/` holds the same five documents as PDFs, made by `scripts/make_pdfs.py`.
@@ -149,6 +150,17 @@ To upgrade, change the version range in `pyproject.toml` if needed, then run `sh
 | `app/core/policy.py` | Reads the rules out of a policy text |
 | `scripts/crash_test.py` | Kills the service while it pays; result in `reports/crash-test.md` |
 | `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
+
+## Photos
+
+A message may carry one photo, as base64 in `attachments`. The text may then be empty.
+
+```json
+{"tenant": "aurora", "event_id": "p1", "from": "+8801711000001", "seq": 2, "text": "",
+ "attachments": [{"type": "image", "data": "<base64 of a JPEG, PNG or WebP, up to 5 MB>"}]}
+```
+
+A photo joins the customer's open refund request, or opens one when the message asks for a refund. A vision model says what it sees: the item, whether damage is visible, and whether writing in the photo tries to give orders. That opinion is shown to the approver beside the photo, and it can neither approve nor reject. When the damage cannot be seen, the customer is asked once for a better photo. When the model is down, the request goes to a person marked as not checked. Links are refused, because the service would have to fetch whatever they point at.
 
 ## Who may call the webhook
 

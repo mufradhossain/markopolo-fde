@@ -31,6 +31,9 @@ NO_MODEL = frozenset(
         "handover.customer_asked",
         "handover.multiple_requests",
         "order.multiple_named",
+        "photo.received",
+        "photo.unclear",
+        "photo.which_order",
     }
 )
 # Decisions the model may word, with the step its answer must claim to take.
@@ -107,7 +110,10 @@ def assist(facts: rules.Facts, policy_text: str, ask: Callable = client.ask) -> 
     base = rules.decide(facts)
     if base.reason in NO_MODEL:
         return Assisted(base, facts)
-    answer, calls = ask(*prompt.build(facts.tenant, policy_text, _record(facts, base), facts.text))
+    record = _record(facts, base)
+    answer, calls = ask(
+        *prompt.build(facts.tenant, policy_text, record, facts.text, photo=bool(facts.photo))
+    )
     trace: dict[str, object] = {
         "prompt_version": prompt.PROMPT_VERSION,
         "calls": [asdict(call) for call in calls],

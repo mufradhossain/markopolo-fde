@@ -4,6 +4,10 @@
 	# Cloudflare origin certificate placed by cloud-init. Full (strict) at the edge.
 	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
 
+	request_body {
+		max_size 8MB
+	}
+
 	# Only Cloudflare can reach this server, and it names the real visitor in this header.
 	# The login limit counts per address, so it must see the visitor and not the proxy.
 	reverse_proxy app:8000 {

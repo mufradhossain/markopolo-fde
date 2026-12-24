@@ -40,6 +40,8 @@ button { margin-top: 1rem; padding: .5rem 1rem; font: inherit; cursor: pointer; 
 .card { border: 1px solid #ddd; border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
 small { color: #555; }
 textarea { width: 100%; font: inherit; box-sizing: border-box; }
+img.photo { max-width: 100%; max-height: 24rem; border-radius: 6px; display: block;
+       margin: .5rem 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 form.row button { margin-right: .5rem; }
 """
@@ -71,6 +73,31 @@ def _login_page(notice: str = "", status_code: int = 200) -> HTMLResponse:
         "</form>"
     )
     return _page("Approver sign-in", body, status_code=status_code)
+
+
+OPINIONS = {
+    "damage_seen": "damage is visible",
+    "no_damage_seen": "no damage is visible",
+    "other_item": "this looks like a different item",
+    "unclear": "the photo is too unclear to tell",
+    "writing_in_photo": "careful, writing in this photo gives instructions",
+}
+
+
+def photo_block(row: dict) -> str:
+    """The photo itself first, then the model's opinion on it, marked as one."""
+    if not row["photo_id"]:
+        return ""
+    opinion = row["photo_check"] or {}
+    said = OPINIONS.get(opinion.get("verdict", ""))
+    seen = ". ".join(str(opinion[key]) for key in ("item_seen", "where") if opinion.get(key))
+    note = (
+        f"AI opinion: {said}. {seen}" if said else "The AI did not check this photo. Look closely."
+    )
+    return (
+        f'<img class="photo" src="/photos/{row["photo_id"]}" alt="Photo from the customer">'
+        f"<div><em>{html.escape(note)}</em></div>"
+    )
 
 
 def _decision_form(row: dict) -> str:
@@ -202,7 +229,7 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
         ).fetchall()
         refunds = conn.execute(
             "SELECT request_id, tenant, customer, order_id, amount_bdt, state, reason,"
-            " decided_name, created_at"
+            " decided_name, created_at, photo_id, photo_check"
             " FROM refund_requests"
             " WHERE state NOT IN ('succeeded', 'rejected', 'withdrawn')"
             " ORDER BY created_at"
@@ -246,7 +273,7 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
                 f"<small>{html.escape(_mask_phone(row['customer']))}</small>"
                 f"<div>Order {html.escape(row['order_id'])} · "
                 f"BDT {row['amount_bdt']:,} · {html.escape(row['state'])}</div>"
-                f"{_decision_form(row)}"
+                f"{photo_block(row)}{_decision_form(row)}"
                 "</div>"
             )
     else:

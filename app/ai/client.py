@@ -10,6 +10,7 @@ The keys are read from the settings and appear in no message, log line or record
 
 from __future__ import annotations
 
+import base64
 import json
 import threading
 import time
@@ -55,7 +56,8 @@ class Call:
 class Provider:
     model: str
     key: Callable[[], str]
-    send: Callable[[str, str, str, float], tuple[str, float]]  # -> (content, cost)
+    # (system, user, key, seconds, and for a photo: image, schema) -> (content, cost)
+    send: Callable[..., tuple[str, float]]
     failures: int = 0
     rest_until: float = 0.0
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -91,38 +93,63 @@ def _post(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: f
         raise ModelError("invalid_json") from None
 
 
-def _gemini(system: str, user: str, key: str, timeout: float) -> tuple[str, float]:
+def _gemini(
+    system: str,
+    user: str,
+    key: str,
+    timeout: float,
+    image: tuple[str, bytes] | None = None,
+    schema: dict[str, Any] = prompt.RESPONSE_SCHEMA,
+) -> tuple[str, float]:
+    parts: list[dict[str, Any]] = [{"text": user}]
+    if image:
+        encoded = base64.b64encode(image[1]).decode("ascii")
+        parts.append({"inlineData": {"mimeType": image[0], "data": encoded}})
     data = _post(
         get_settings().gemini_base_url + GEMINI_PATH,
         {
             "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": user}]}],
+            "contents": [{"role": "user", "parts": parts}],
             "generationConfig": {
                 "temperature": 0.2,
                 "maxOutputTokens": 2048,
                 "responseMimeType": "application/json",
-                "responseJsonSchema": prompt.RESPONSE_SCHEMA,
+                "responseJsonSchema": schema,
                 "thinkingConfig": {"thinkingLevel": "minimal"},
             },
         },
         {"x-goog-api-key": key},
         timeout,
     )
-    parts = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+    answered = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
     usage = data.get("usageMetadata") or {}
     output = (usage.get("candidatesTokenCount") or 0) + (usage.get("thoughtsTokenCount") or 0)
     cost = (usage.get("promptTokenCount") or 0) * GEMINI_INPUT + output * GEMINI_OUTPUT
-    return "".join(p.get("text", "") for p in parts if not p.get("thought")), cost / 1_000_000
+    return "".join(p.get("text", "") for p in answered if not p.get("thought")), cost / 1_000_000
 
 
-def _muse(system: str, user: str, key: str, timeout: float) -> tuple[str, float]:
+def _muse(
+    system: str,
+    user: str,
+    key: str,
+    timeout: float,
+    image: tuple[str, bytes] | None = None,
+    schema: dict[str, Any] = prompt.RESPONSE_SCHEMA,
+) -> tuple[str, float]:
+    content: str | list[dict[str, Any]] = user
+    if image:
+        link = f"data:{image[0]};base64,{base64.b64encode(image[1]).decode('ascii')}"
+        content = [
+            {"type": "text", "text": user},
+            {"type": "image_url", "image_url": {"url": link}},
+        ]
     data = _post(
         get_settings().openrouter_base_url + OPENROUTER_PATH,
         {
             "model": MUSE_ID,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                {"role": "user", "content": content},
             ],
             "temperature": 0.2,
             "max_tokens": 2400,
@@ -132,7 +159,7 @@ def _muse(system: str, user: str, key: str, timeout: float) -> tuple[str, float]
                 "json_schema": {
                     "name": "support_reply",
                     "strict": True,
-                    "schema": prompt.RESPONSE_SCHEMA,
+                    "schema": schema,
                 },
             },
             "provider": {"only": ["Meta"], "require_parameters": True, "data_collection": "deny"},
@@ -151,7 +178,14 @@ PROVIDERS = [
 ]
 
 
-def ask(system: str, user: str, sender: str = "") -> tuple[dict[str, Any] | None, list[Call]]:
+def ask(
+    system: str,
+    user: str,
+    sender: str = "",
+    *,
+    valid: Callable[[Any], bool] = lambda answer: prompt.validate_schema(answer)[0],
+    **photo: Any,  # image and schema, when there is a photo to look at
+) -> tuple[dict[str, Any] | None, list[Call]]:
     """The first valid answer, and every attempt made. None when no provider gave one."""
     calls: list[Call] = []
     limit = get_settings().model_timeout_seconds
@@ -171,13 +205,13 @@ def ask(system: str, user: str, sender: str = "") -> tuple[dict[str, Any] | None
         started = time.monotonic()
         try:
             # The socket timeout restarts with every byte; the future's does not.
-            job = _POOL.submit(provider.send, system, user, key, limit)
+            job = _POOL.submit(provider.send, system, user, key, limit, **photo)
             content, call.cost_usd = job.result(timeout=limit)
             try:
                 answer = json.loads(content)
             except ValueError:
                 raise ModelError("invalid_json") from None
-            if not prompt.validate_schema(answer)[0]:
+            if not valid(answer):
                 raise ModelError("invalid_schema")
             call.ok = True
         except FutureTimeout:

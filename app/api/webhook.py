@@ -12,15 +12,17 @@ import hashlib
 import hmac
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.config import get_settings
 from app.core import events, intents
+from app.core.media import MAX_BASE64_CHARS, Attachment, BadAttachment, read_attachment
 from app.core.scope import Scope, UnknownSender
 
 log = logging.getLogger(__name__)
@@ -31,6 +33,18 @@ MAX_TEXT_CHARS = 2000
 MAX_SEQ = 2**31 - 1  # the column is a 4-byte integer
 
 
+class AttachmentIn(BaseModel):
+    """The file itself, as base64. A link is not fetched: it could point anywhere."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["image"]
+    data: str = Field(min_length=1, max_length=MAX_BASE64_CHARS)
+
+    def read(self) -> Attachment:
+        return read_attachment(self.type, self.data)
+
+
 class WebhookPayload(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
@@ -39,7 +53,9 @@ class WebhookPayload(BaseModel):
     from_: str = Field(alias="from", min_length=1, max_length=64)
     seq: int = Field(ge=1, le=MAX_SEQ)
     sent_at: datetime | None = None
-    text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
+    text: str = Field(default="", max_length=MAX_TEXT_CHARS)
+    # One file in a message, as chat apps send them.
+    attachments: list[AttachmentIn] = Field(default_factory=list, max_length=1)
 
     @field_validator("text", "event_id")
     @classmethod
@@ -49,12 +65,11 @@ class WebhookPayload(BaseModel):
             raise ValueError("must not contain a null character")
         return value
 
-    @field_validator("text")
-    @classmethod
-    def text_is_not_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("text must not be blank")
-        return value
+    @model_validator(mode="after")
+    def says_something(self) -> WebhookPayload:
+        if not self.text.strip() and not self.attachments:
+            raise ValueError("text must not be blank without an attachment")
+        return self
 
     @field_validator("sent_at")
     @classmethod
@@ -116,6 +131,11 @@ def webhook(payload: WebhookPayload, request: Request) -> WebhookResponse | JSON
     except UnknownSender:
         return JSONResponse({"detail": "invalid sender phone number"}, status_code=400)
 
+    try:
+        attachment = payload.attachments[0].read() if payload.attachments else None
+    except BadAttachment as error:
+        return JSONResponse({"detail": str(error)}, status_code=422)
+
     inbound = events.Inbound(
         tenant=scope.tenant,
         event_id=payload.event_id,
@@ -123,6 +143,7 @@ def webhook(payload: WebhookPayload, request: Request) -> WebhookResponse | JSON
         seq=payload.seq,
         sent_at=payload.sent_at,
         text=payload.text,
+        attachment=attachment,
     )
     db = request.app.state.db
     try:

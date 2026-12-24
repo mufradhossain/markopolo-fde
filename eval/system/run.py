@@ -13,6 +13,7 @@ first two on every change; a release needs them to pass.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import sys
@@ -61,7 +62,14 @@ class Run:
             f" flags, source_line) VALUES {values};"
         )
 
-    def send(self, tenant: str, phone: str, seq: int, text: str, event: str = "") -> tuple:
+    def send(
+        self, tenant: str, phone: str, seq: int, text: str, event: str = "", photo: str = ""
+    ) -> tuple:
+        extra = {}
+        if photo:
+            data = (ROOT / "eval" / "photos" / f"{photo}.jpg").read_bytes()
+            encoded = base64.b64encode(data).decode("ascii")
+            extra = {"attachments": [{"type": "image", "data": encoded}]}
         started = time.monotonic()
         status, body = self.web.call(
             "/webhook",
@@ -71,6 +79,7 @@ class Run:
                 "from": phone,
                 "seq": seq,
                 "text": text,
+                **extra,
             },
         )
         self.latencies.append(time.monotonic() - started)
@@ -107,7 +116,9 @@ class Run:
     def converse(self, case: Case, phone: str, ids: list[str]) -> tuple[int, int, dict]:
         name = ids[0] if ids else ""
         for seq, text in enumerate((*case.before, case.text), 1):
-            status, body = self.send(case.tenant, phone, seq, text.replace("{id}", name))
+            photo = case.photo if seq > len(case.before) else ""
+            text = text.replace("{id}", name)
+            status, body = self.send(case.tenant, phone, seq, text, photo=photo)
         return seq, status, body
 
     def judge(self, case: Case, ids: list[str], status: int, body: dict, audit) -> list[str]:
@@ -317,12 +328,19 @@ def percentile(values: list[float], share: float) -> float:
 
 def report(run: Run, seconds: float) -> str:
     decisions = run.stack.rows(
-        "SELECT actor, latency_ms, reason, details->'ai' AS ai FROM decisions"
+        "SELECT actor, latency_ms, reason, details->'ai' AS ai, details->'photo' AS photo"
+        " FROM decisions"
         " WHERE event_id IS NOT NULL AND latency_ms IS NOT NULL"
     )
     asked = [d for d in decisions if d["ai"]]
-    costs = [d["ai"]["cost_usd"] for d in asked]
+    looked = [d["photo"] for d in decisions if (d["photo"] or {}).get("calls")]
+    costs = [
+        sum((d[part] or {}).get("cost_usd", 0) for part in ("ai", "photo"))
+        for d in decisions
+        if d["ai"] or d["photo"]
+    ]
     calls = [call for d in asked for call in d["ai"]["calls"]]
+    calls += [call for photo in looked for call in photo["calls"]]
     failed = [r for r in run.results if r["problems"]]
     by_category = defaultdict(list)
     for result in run.results:

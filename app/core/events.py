@@ -37,10 +37,11 @@ from typing import Any
 
 from psycopg.types.json import Json
 
-from app.ai import assist, client
+from app.ai import assist, client, vision
 from app.config import get_settings
 from app.core import intents, reply_check, rules, templates
-from app.core.language import detect, script_matches
+from app.core.language import detect, letters_of, script_matches
+from app.core.media import Attachment
 from app.core.scope import Scope
 from app.db import Database
 
@@ -68,15 +69,19 @@ class Inbound:
     seq: int
     sent_at: datetime | None
     text: str
+    attachment: Attachment | None = None
 
     @property
     def scope(self) -> Scope:
         return Scope(self.tenant, self.customer)
 
     def content_sha256(self) -> str:
-        """What makes a delivery the same event: sender, seq, time and text."""
+        """What makes a delivery the same event: sender, seq, time, text and attachment."""
         sent = self.sent_at.astimezone(UTC).isoformat() if self.sent_at else None
-        content = json.dumps([self.customer, self.seq, sent, self.text], ensure_ascii=False)
+        parts = [self.customer, self.seq, sent, self.text]
+        if self.attachment:
+            parts.append(self.attachment.sha256)
+        content = json.dumps(parts, ensure_ascii=False)
         return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
@@ -175,6 +180,20 @@ def receive(db: Database, inbound: Inbound) -> Decision:
             ),
         ).fetchone()
         duplicate = event is None
+        if not duplicate and inbound.attachment:
+            conn.execute(
+                "INSERT INTO attachments (tenant, event_id, customer, kind, mime, sha256, bytes)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (
+                    scope.tenant,
+                    inbound.event_id,
+                    scope.customer,
+                    inbound.attachment.kind,
+                    inbound.attachment.mime,
+                    inbound.attachment.sha256,
+                    inbound.attachment.data,
+                ),
+            )
         if duplicate:
             event = conn.execute(
                 "SELECT * FROM events WHERE tenant = %s AND event_id = %s",
@@ -337,6 +356,25 @@ def _decide_and_commit(
             answers.append(client.ask(system, user, f"{scope.tenant}/{scope.customer}"))
         return answers[0]
 
+    opinions: dict[int, dict] = {}  # and each photo is looked at once
+
+    def with_opinion(facts: rules.Facts) -> rules.Facts:
+        order = rules.photo_subject(facts) if facts.photo else None
+        if order is None:
+            return facts
+        photo_id = facts.photo.attachment_id
+        if photo_id not in opinions:
+            with db.customer(scope) as conn:
+                photo = conn.execute(
+                    "SELECT mime, bytes FROM attachments WHERE attachment_id = %s", (photo_id,)
+                ).fetchone()
+            opinions[photo_id] = vision.look(
+                photo["bytes"], photo["mime"], order.item, f"{scope.tenant}/{scope.customer}"
+            )
+        opinion = opinions[photo_id]
+        good = opinion["verdict"] in vision.FOR_A_PERSON
+        return replace(facts, photo=rules.Photo(photo_id, opinion, good))
+
     for attempt in range(1, 4):
         actor = "rules"
         with db.customer(scope) as conn:
@@ -348,6 +386,7 @@ def _decide_and_commit(
                 facts, ticket="cannot_decide", reason="action.changed_under_decision"
             )
         else:
+            facts = with_opinion(facts)
             assisted = assist.assist(facts, policy_text, ask)
             facts, actor = assisted.facts, assisted.actor
             proposal = _checked(assisted.proposal, facts)
@@ -424,10 +463,10 @@ def _commit(
         order_id=proposal.order_id,
         flags=proposal.flags | facts.delivery_flags,
         policy=facts.policy,
-        details=proposal.details,
+        details=proposal.details | ({"photo": dict(facts.photo.opinion)} if facts.photo else {}),
         latency_ms=round((time.monotonic() - started) * 1000),
     )
-    taken = _apply(conn, event, decision_id, proposal.action)
+    taken = _apply(conn, event, decision_id, proposal.action, facts.photo)
     reply = proposal.render(facts.language, reference=decision_id)
     conn.execute(
         "UPDATE decisions SET reply = %s, language = %s WHERE decision_id = %s",
@@ -447,7 +486,11 @@ def _commit(
 
 
 def _apply(
-    conn: Any, event: Mapping[str, Any], decision_id: int, action: rules.Action | None
+    conn: Any,
+    event: Mapping[str, Any],
+    decision_id: int,
+    action: rules.Action | None,
+    photo: rules.Photo | None = None,
 ) -> list[ActionTaken]:
     """Do the one thing decided, under a key the event reproduces exactly.
 
@@ -503,8 +546,9 @@ def _apply(
         state = str(action.context.get("state", "awaiting_photo"))
         created = conn.execute(
             "INSERT INTO refund_requests"
-            " (tenant, customer, order_id, amount_bdt, state, reason, decision_id)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s)"
+            " (tenant, customer, order_id, amount_bdt, state, reason, decision_id, photo_id,"
+            " photo_check, photo_tries)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
             " ON CONFLICT (tenant, order_id) WHERE state NOT IN"
             " ('succeeded', 'rejected', 'withdrawn', 'failed_final') DO NOTHING"
             " RETURNING request_id",
@@ -516,12 +560,26 @@ def _apply(
                 state,
                 str(action.context.get("reason", "photo_required")),
                 decision_id,
+                photo.attachment_id if photo else None,
+                Json(dict(photo.opinion)) if photo else None,
+                int(photo is not None),
             ),
         ).fetchone()
         if created is None:
             raise PreconditionsChanged()  # a request is already open for this order
         _note(conn, decision_id, action.kind, {"state": state, **created})
         return [ActionTaken("refund_request", action.order_id, state, created["request_id"])]
+
+    if action.kind == "photo":
+        request_id = action.context["request_id"]
+        state = conn.execute(
+            "SELECT photo_received(%s::bigint, %s::bigint, %s::jsonb, %s) AS state",
+            (request_id, photo.attachment_id, Json(dict(photo.opinion)), action.context["enough"]),
+        ).fetchone()["state"]
+        if state is None:
+            raise PreconditionsChanged()  # it was decided while we looked at the photo
+        _note(conn, decision_id, action.kind, {"state": state, "request_id": request_id})
+        return [ActionTaken("photo", action.order_id, state, request_id)]
 
     if action.kind == "handover":
         ticket = conn.execute(
@@ -655,10 +713,10 @@ def _load_facts(
             (tenant, customer),
         )
     )
-    open_refunds = {
-        row["order_id"]: row["state"]
+    requests = {
+        row["order_id"]: rules.OpenRequest(row["request_id"], row["state"], row["photo_tries"])
         for row in conn.execute(
-            "SELECT order_id, state FROM refund_requests"
+            "SELECT order_id, request_id, state, photo_tries FROM refund_requests"
             " WHERE tenant = %s AND customer = %s AND state = ANY(%s)",
             (tenant, customer, list(OPEN_REFUND_STATES)),
         )
@@ -675,6 +733,20 @@ def _load_facts(
     # this is not customer data, so no query needs to cross the row-level scope for it.
     brand_names = dict(intents.BRAND_NAMES)
     now = conn.execute("SELECT now() AS now").fetchone()["now"]
+    photo = conn.execute(
+        "SELECT attachment_id FROM attachments"
+        " WHERE tenant = %s AND event_id = %s AND kind = 'image'",
+        (tenant, event["event_id"]),
+    ).fetchone()
+    language = ""
+    if not letters_of(event["text"]):
+        # A photo on its own is answered in the language of the conversation so far.
+        last = conn.execute(
+            "SELECT language FROM decisions WHERE tenant = %s AND customer = %s"
+            " AND language IS NOT NULL ORDER BY decision_id DESC LIMIT 1",
+            (tenant, customer),
+        ).fetchone()
+        language = last["language"] if last else ""
     facts = rules.Facts(
         tenant=tenant,
         customer=customer,
@@ -683,7 +755,10 @@ def _load_facts(
         text=event["text"],
         orders=orders,
         policy=rules.Policy(policy["version"], policy["sha256"], policy["text"]),
-        open_refunds=open_refunds,
+        open_refunds={order_id: request.state for order_id, request in requests.items()},
+        requests=requests,
+        photo=rules.Photo(photo["attachment_id"]) if photo else None,
+        read_language=language,
         refunded=frozenset(refunded),
         delivery_flags=frozenset({GAP_BEFORE} if gap_before else ()),
     )
@@ -724,7 +799,7 @@ def _load_decision(conn: Any, tenant: str, customer: str, decision_id: int) -> D
 
 
 _STATE_OF = {"cancel": "cancelled", "address_change": "saved", "handover": "open"}
-_REFERENCE_OF = {"refund_request": "request_id", "handover": "handover_id"}
+_REFERENCE_OF = {"refund_request": "request_id", "photo": "request_id", "handover": "handover_id"}
 
 
 # ----------------------------------------------------------------------- restart

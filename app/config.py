@@ -39,10 +39,11 @@ class Settings(BaseSettings):
     # Delivery (section 3.5 of the plan): how long a message waits for a missing
     # predecessor, and how long a message may hold a conversation while being decided.
     order_grace_seconds: float = Field(default=3.0, gt=0)
-    processing_lease_seconds: float = Field(default=20.0, gt=0)
+    processing_lease_seconds: float = Field(default=30.0, gt=0)
 
     # The models. A provider with no key is skipped; with neither, the rules answer alone.
-    # Two calls at this limit still end before the processing lease does.
+    # A photo and a text, each with a second model to fall back on, are four calls. At this
+    # limit they still end before the processing lease does.
     gemini_api_key: str = Field(default="", repr=False)
     openrouter_api_key: str = Field(default="", repr=False)
     gemini_base_url: str = "https://generativelanguage.googleapis.com"

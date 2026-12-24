@@ -27,7 +27,7 @@
 
 1. **Before code:** half a page with what it does, three ways it can fail, and how we would notice. We agree on it the same day.
 2. **Small pull requests,** under about 300 lines, reviewed within half a day. I ask the same five questions each time. Is the brand in every query? What if it runs twice? What if the other side never answers? Which test fails without this change? Can we see later what happened?
-3. **Machines first.** Tests and the 78-case evaluation must pass, or nothing is deployed. Every bug we find becomes a new case.
+3. **Machines first.** Tests and the evaluation must pass, or nothing is deployed. Every bug we find becomes a new case.
 4. **Some files need my approval:** payments, approvals, database access and login.
 5. **I try to break it** before release. I send messages twice, kill the service halfway, and swap in the model that lies.
 6. **They explain it.** Each Thursday they demo to the client's team. AI tools are welcome, but code its author cannot explain does not ship.
