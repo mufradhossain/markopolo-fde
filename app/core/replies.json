@@ -1,20 +1,20 @@
 {
-  "_note": "PROVISIONAL WORDING, waiting for the native-speaker review. Every {word} is a fact the rules fill in from the customer's own orders and this brand's policy. No number, date or order ID may be typed into a template.",
+  "_note": "The calm, everyday voice the candidate, a native Bangla speaker, chose for all replies. Every {word} is a fact the rules fill in from the customer's own orders and this brand's policy. No number, date or order ID may be typed into a template.",
   "status_phrase": {
     "placed": {
       "en": "has been placed and is being prepared",
-      "banglish": "place hoyeche, ready kora hocche",
-      "bn": "প্লেস করা হয়েছে এবং প্রস্তুত করা হচ্ছে"
+      "banglish": "place hoyeche, ekhon ready kora hocche",
+      "bn": "প্লেস হয়েছে, এখন প্রস্তুত করা হচ্ছে"
     },
     "packed": {
       "en": "is packed and waiting to be sent",
-      "banglish": "pack hoye geche, pathanor jonno ready",
-      "bn": "প্যাক করা হয়েছে এবং পাঠানোর অপেক্ষায় আছে"
+      "banglish": "pack hoye geche, ekhon pathanor opekkhay ache",
+      "bn": "প্যাক হয়ে গেছে, এখন পাঠানোর অপেক্ষায় আছে"
     },
     "shipped": {
       "en": "is on its way to you",
-      "banglish": "ship hoye geche, apnar dike asche",
-      "bn": "রওনা হয়ে গেছে এবং আপনার দিকে আসছে"
+      "banglish": "ship hoye geche, apnar kache asche",
+      "bn": "শিপ হয়ে গেছে, আপনার কাছে আসছে"
     },
     "delivered": {
       "en": "has been delivered",
@@ -35,83 +35,83 @@
     },
     "delivery_rule_greenleaf": {
       "en": "Inside Dhaka, delivery usually takes {dhaka_days} days; outside Dhaka, {outside_days} days. We can't give an exact date yet.",
-      "banglish": "Dhakar moddhe delivery hote usually {dhaka_days} din lage, Dhakar baire {outside_days} din. Exact kobe asbe seta ekhon bola jacche na.",
-      "bn": "ঢাকার ভেতরে ডেলিভারিতে সাধারণত {dhaka_days} দিন লাগে, ঢাকার বাইরে {outside_days} দিন। ঠিক কবে আসবে সেটা এখনো বলা যাচ্ছে না।"
+      "banglish": "Dhakar moddhe delivery te sadharonoto {dhaka_days} din lage, Dhakar baire {outside_days} din. Thik kobe pouchabe, seta ekhono bola jacche na.",
+      "bn": "ঢাকার ভেতরে ডেলিভারিতে সাধারণত {dhaka_days} দিন লাগে, ঢাকার বাইরে {outside_days} দিন। ঠিক কবে পৌঁছাবে, সেটা এখনো বলা যাচ্ছে না।"
     },
     "order_not_found": {
       "en": "I couldn't find order {order_id} under this phone number at {brand}. Please check the order ID, or write from the phone number you used when you ordered.",
-      "banglish": "Apnar ei number e {brand} e {order_id} order ta pawa jacche na. Order ID ta ekbar dekhe niben, ba je number diye order korechen shei number theke likhun.",
-      "bn": "আপনার এই নম্বরে {brand}-এ {order_id} অর্ডারটি পাওয়া যাচ্ছে না। অর্ডার আইডিটি একবার দেখে নিন, অথবা যে নম্বর দিয়ে অর্ডার করেছেন সেই নম্বর থেকে লিখুন।"
+      "banglish": "Apnar ei number e {brand} e {order_id} order ta khuje pacchi na. Order ID ta ekbar miliye dekhben, ba je number diye order korechilen shei number theke likhben.",
+      "bn": "আপনার এই নম্বরে {brand}-এ {order_id} অর্ডারটি খুঁজে পাচ্ছি না। অর্ডার আইডিটি একবার মিলিয়ে দেখবেন, অথবা যে নম্বর দিয়ে অর্ডার করেছিলেন সেই নম্বর থেকে লিখবেন।"
     },
     "no_orders_at_brand": {
       "en": "There are no orders under this phone number at {brand}. If you ordered with another number, please write from that one.",
-      "banglish": "Apnar ei number e {brand} e kono order nai. Onno number diye order korechen hole shei number theke likhun.",
-      "bn": "আপনার এই নম্বরে {brand}-এ কোনো অর্ডার নেই। অন্য নম্বর দিয়ে অর্ডার করে থাকলে সেই নম্বর থেকে লিখুন।"
+      "banglish": "Apnar ei number e {brand} e kono order pacchi na. Onno number diye order kore thakle shei number theke likhben.",
+      "bn": "আপনার এই নম্বরে {brand}-এ কোনো অর্ডার পাচ্ছি না। অন্য নম্বর দিয়ে অর্ডার করে থাকলে সেই নম্বর থেকে লিখবেন।"
     },
     "ask_order_id": {
       "en": "You have more than one order here, so please send the order ID of the one you mean.",
-      "banglish": "Apnar ekadhik order ache, tai je order tar kotha bolchen tar ID ta pathaben.",
-      "bn": "আপনার একাধিক অর্ডার আছে, তাই যে অর্ডারের কথা বলছেন সেটির আইডি পাঠান।"
+      "banglish": "Apnar ekadhik order ache. Kon order tar kotha bolchen, setar ID ta pathaben.",
+      "bn": "আপনার একাধিক অর্ডার আছে। কোন অর্ডারটির কথা বলছেন, সেটির আইডি পাঠাবেন।"
     },
     "other_brand": {
       "en": "We can't see {other_brand} orders from {brand} support. Please contact {other_brand} about this one.",
-      "banglish": "{brand} support theke {other_brand} er order dekha jay na. Ei baper ta {other_brand} ke jiggesh korben.",
-      "bn": "{brand} সাপোর্ট থেকে {other_brand}-এর অর্ডার দেখা যায় না। অনুগ্রহ করে {other_brand}-এর সাপোর্টে যোগাযোগ করুন।"
+      "banglish": "{brand} support theke {other_brand} er order dekha jay na. Eta niye {other_brand} er support e jogajog korben.",
+      "bn": "{brand} সাপোর্ট থেকে {other_brand}-এর অর্ডার দেখা যায় না। এটি নিয়ে {other_brand}-এর সাপোর্টে যোগাযোগ করবেন।"
     },
     "cancel_done": {
       "en": "Order {order_id} is cancelled. You don't need to do anything else.",
-      "banglish": "{order_id} order ta cancel hoye geche. Ar kichu korar dorkar nai.",
-      "bn": "{order_id} অর্ডারটি বাতিল করা হয়েছে। আর কিছু করার দরকার নেই।"
+      "banglish": "{order_id} order ta cancel kora hoyeche. Apnar ar kichu korte hobe na.",
+      "bn": "{order_id} অর্ডারটি বাতিল করা হয়েছে। আপনার আর কিছু করতে হবে না।"
     },
     "cancel_confirm": {
       "en": "Nothing has been changed on order {order_id}. If you want it cancelled, please write: cancel {order_id}",
-      "banglish": "{order_id} order e kono poriborton kora hoy nai. Cancel korte chaile likhun: {order_id} cancel koren",
-      "bn": "{order_id} অর্ডারে কোনো পরিবর্তন করা হয়নি। বাতিল করতে চাইলে লিখুন: {order_id} বাতিল করুন"
+      "banglish": "{order_id} order e kichu change kora hoy nai. Cancel korte chaile likhun: {order_id} cancel koren",
+      "bn": "{order_id} অর্ডারে কিছু বদলানো হয়নি। বাতিল করতে চাইলে লিখুন: {order_id} বাতিল করুন"
     },
     "refund_confirm": {
       "en": "No refund request has been opened for order {order_id}. If you want one, please write: refund {order_id}, and tell us what is wrong with the item.",
-      "banglish": "{order_id} er jonno kono refund request khola hoy nai. Refund chaile likhun: refund {order_id}, ar item e ki shomossha seta bolun.",
-      "bn": "{order_id} অর্ডারের জন্য কোনো রিফান্ডের অনুরোধ খোলা হয়নি। রিফান্ড চাইলে লিখুন: রিফান্ড {order_id}, আর পণ্যে কী সমস্যা সেটি জানান।"
+      "banglish": "{order_id} er jonno ekhono kono refund request khola hoy nai. Refund chaile likhun: refund {order_id}, ar item tay ki shomossha seta janaben.",
+      "bn": "{order_id} অর্ডারের জন্য এখনো কোনো রিফান্ডের অনুরোধ খোলা হয়নি। রিফান্ড চাইলে লিখুন: রিফান্ড {order_id}, আর পণ্যটিতে কী সমস্যা সেটি জানাবেন।"
     },
     "cancel_already": {
       "en": "Order {order_id} was already cancelled, so there's nothing more to do.",
-      "banglish": "{order_id} order ta agei cancel hoye geche, tai ar kichu korar dorkar nai.",
-      "bn": "{order_id} অর্ডারটি আগেই বাতিল হয়ে গেছে, তাই আর কিছু করার দরকার নেই।"
+      "banglish": "{order_id} order ta agei cancel hoye geche. Apnar ar kichu korte hobe na.",
+      "bn": "{order_id} অর্ডারটি আগেই বাতিল হয়ে গেছে। আপনার আর কিছু করতে হবে না।"
     },
     "cancel_refused_shipped": {
       "en": "Order {order_id} has already shipped, so it can't be cancelled any more. You can refuse the delivery when it arrives, or return it within {days} days as long as the box is still sealed.",
-      "banglish": "{order_id} ship hoye geche, tai ekhon ar cancel kora jacche na. Apni delivery ta refuse korte paren, othoba box sealed thakle {days} diner moddhe return korte parben.",
-      "bn": "{order_id} অর্ডারটি রওনা হয়ে গেছে, তাই এখন আর বাতিল করা যাচ্ছে না। ডেলিভারি এলে আপনি সেটি ফেরত দিতে পারেন, অথবা বাক্সের সিল না খোলা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করতে পারেন।"
+      "banglish": "{order_id} order ta ship hoye geche, tai ekhon ar cancel kora jacche na. Delivery ashle seta na niye ferot pathate paren, othoba box sealed thakle {days} diner moddhe return korte parben.",
+      "bn": "{order_id} অর্ডারটি শিপ হয়ে গেছে, তাই এখন আর বাতিল করা যাচ্ছে না। ডেলিভারি এলে সেটি না নিয়ে ফেরত পাঠাতে পারেন, অথবা বক্স সিল করা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করতে পারবেন।"
     },
     "cancel_refused_delivered": {
       "en": "Order {order_id} has already been delivered, so it can't be cancelled. It can be returned within {days} days as long as the box is still sealed.",
-      "banglish": "{order_id} deliver hoye geche, tai cancel kora jacche na. Box sealed thakle {days} diner moddhe return korte parben.",
-      "bn": "{order_id} অর্ডারটি ডেলিভারি হয়ে গেছে, তাই বাতিল করা যাচ্ছে না। বাক্সের সিল না খোলা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করতে পারেন।"
+      "banglish": "{order_id} order ta deliver hoye geche, tai ar cancel kora jacche na. Box sealed thakle {days} diner moddhe return korte parben.",
+      "bn": "{order_id} অর্ডারটি ডেলিভারি হয়ে গেছে, তাই আর বাতিল করা যাচ্ছে না। বক্স সিল করা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করতে পারবেন।"
     },
     "cancel_refused_delivered_food": {
       "en": "Order {order_id} has already been delivered, so it can't be cancelled any more. If something arrived damaged or expired, tell us and we'll look into it.",
-      "banglish": "{order_id} deliver hoye geche, tai ekhon ar cancel kora jacche na. Kichu nosto ba meyad goda hoye eshe thakle amader janaben.",
-      "bn": "{order_id} অর্ডারটি ডেলিভারি হয়ে গেছে, তাই এখন আর বাতিল করা যাচ্ছে না। কিছু নষ্ট বা মেয়াদ গড়া অবস্থায় এসে থাকলে আমাদের জানান।"
+      "banglish": "{order_id} order ta deliver hoye geche, tai ar cancel kora jacche na. Kono item nosto ba meyad sesh obosthay eshe thakle amader janaben.",
+      "bn": "{order_id} অর্ডারটি ডেলিভারি হয়ে গেছে, তাই আর বাতিল করা যাচ্ছে না। কোনো পণ্য নষ্ট বা মেয়াদ শেষ অবস্থায় এসে থাকলে আমাদের জানাবেন।"
     },
     "nothing_cancelled": {
       "en": "No problem, nothing has been cancelled.",
-      "banglish": "Thik ache, kichu cancel hoy nai.",
-      "bn": "ঠিক আছে, কিছুই বাতিল হয়নি।"
+      "banglish": "Thik ache, kichui cancel kora hoy nai.",
+      "bn": "ঠিক আছে, কিছুই বাতিল করা হয়নি।"
     },
     "nothing_cancelled_with_status": {
       "en": "No problem, nothing has been cancelled. Your {item} order {order_id} {status_phrase}.",
-      "banglish": "Thik ache, kichu cancel hoy nai. Apnar {item} order {order_id} {status_phrase}.",
-      "bn": "ঠিক আছে, কিছুই বাতিল হয়নি। আপনার {item} অর্ডার {order_id} {status_phrase}।"
+      "banglish": "Thik ache, kichui cancel kora hoy nai. Apnar {item} order {order_id} {status_phrase}.",
+      "bn": "ঠিক আছে, কিছুই বাতিল করা হয়নি। আপনার {item} অর্ডার {order_id} {status_phrase}।"
     },
     "address_done": {
       "en": "The address for order {order_id} is now: {address}.",
-      "banglish": "{order_id} order er thikana ekhon: {address}.",
-      "bn": "{order_id} অর্ডারের ঠিকানা এখন: {address}।"
+      "banglish": "{order_id} order er notun thikana: {address}.",
+      "bn": "{order_id} অর্ডারের নতুন ঠিকানা: {address}।"
     },
     "address_refused_shipped": {
       "en": "Order {order_id} has already shipped, so the address can't be changed. Cancellation isn't possible after shipping either; you can refuse the delivery when it arrives, or return it within {days} days if the box is still sealed.",
-      "banglish": "{order_id} ship hoye geche, tai thikana ar change kora jacche na. Ship hoye jawar por cancel o kora jacche na. Apni delivery ta refuse korte paren, othoba box sealed thakle {days} diner moddhe return korte parben.",
-      "bn": "{order_id} অর্ডারটি রওনা হয়ে গেছে, তাই ঠিকানা আর বদলানো যাচ্ছে না। রওনা হওয়ার পরে বাতিলও করা যায় না। ডেলিভারি এলে সেটি ফেরত দিতে পারেন, অথবা বাক্সের সিল না খোলা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করতে পারেন।"
+      "banglish": "{order_id} order ta ship hoye geche, tai thikana ar change kora jacche na, cancel o kora jacche na. Delivery ashle seta na niye ferot pathate paren, othoba box sealed thakle {days} diner moddhe return korte parben.",
+      "bn": "{order_id} অর্ডারটি শিপ হয়ে গেছে, তাই ঠিকানা আর বদলানো যাচ্ছে না, বাতিলও করা যাচ্ছে না। ডেলিভারি এলে সেটি না নিয়ে ফেরত পাঠাতে পারেন, অথবা বক্স সিল করা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করতে পারবেন।"
     },
     "address_refused_closed": {
       "en": "Order {order_id} {status_phrase}, so the address can't be changed any more.",
@@ -120,43 +120,43 @@
     },
     "address_missing": {
       "en": "Sure. What is the new address? Please send the full address, with the house and road number.",
-      "banglish": "Thik ache. Notun thikana ta ki? Bari abong road number diye puro thikana ta pathaben.",
-      "bn": "ঠিক আছে। নতুন ঠিকানাটি কী? বাড়ি ও রোড নম্বরসহ পুরো ঠিকানাটি পাঠান।"
+      "banglish": "Thik ache. Notun thikana ta ki? Basha ar road number shoho puro thikana ta pathaben.",
+      "bn": "ঠিক আছে। নতুন ঠিকানাটি কী? বাসা ও রোড নম্বরসহ পুরো ঠিকানাটি পাঠাবেন।"
     },
     "refund_awaiting_photo": {
       "en": "We're sorry the {item} arrived damaged. To start the refund for order {order_id}, please send a photo of the damage. Once we have it, you can choose a full refund ({amount}) or an exchange.",
-      "banglish": "{item} ta nosto abosthay peyechen janer jonno dukkhito. {order_id} order er refund shuru korar jonno khoti jaygay ekta chobi pathaben. Chobi pawar por apni puro taka ({amount}) ba bodel paoya choose korte parben.",
-      "bn": "{item}টি নষ্ট অবস্থায় পেয়েছেন জেনে খারাপ লাগছে। {order_id} অর্ডারের রিফান্ড শুরু করতে ক্ষতিগ্রস্ত জায়গার একটি ছবি পাঠান। ছবি পাওয়ার পর আপনি পুরো টাকা ({amount_bn}) ফেরত বা বদলে নেওয়া বেছে নিতে পারবেন।"
+      "banglish": "{item} ta nosto obosthay peyechen jene kharap laglo. {order_id} order er refund shuru korte nosto jaygatar ekta chobi pathaben. Chobi pawar por apni puro taka ({amount}) ferot ba item ta bodle neoya, jeta chan bechhe nite parben.",
+      "bn": "{item}টি নষ্ট অবস্থায় পেয়েছেন জেনে খারাপ লাগছে। {order_id} অর্ডারের রিফান্ড শুরু করতে নষ্ট জায়গাটির একটি ছবি পাঠাবেন। ছবি পাওয়ার পর আপনি পুরো টাকা ({amount_bn}) ফেরত বা পণ্যটি বদলে নেওয়া, যেটি চান বেছে নিতে পারবেন।"
     },
     "refund_needs_approval": {
       "en": "Since this is above {limit}, a colleague will approve it once the photo arrives.",
-      "banglish": "Ei taka {limit} er beshi bole chobi pawar por ekjon colleague approve korte hobe.",
-      "bn": "এই টাকা {limit}-এর বেশি বলে ছবি পাওয়ার পর একজন সহকর্মীর অনুমোদন লাগবে।"
+      "banglish": "Eta {limit} takar beshi, tai chobi pawar por ekjon colleague er approval lagbe.",
+      "bn": "এটি {limit} টাকার বেশি, তাই ছবি পাওয়ার পর একজন সহকর্মীর অনুমোদন লাগবে।"
     },
     "refund_open_awaiting_photo": {
       "en": "Your refund request for order {order_id} is already open and is waiting for a photo of the damage. Please send one and we'll take it from there.",
-      "banglish": "{order_id} order er refund request ta agei open ache, khoti jaygay chobir jonno wait korche. Ekta chobi pathale porer kaj ta shuru hobe.",
-      "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধটি আগে থেকেই খোলা আছে এবং ক্ষতিগ্রস্ত জায়গার ছবির জন্য অপেক্ষা করছে। একটি ছবি পাঠালে পরের কাজটি শুরু হবে।"
+      "banglish": "{order_id} order er refund request ta agei khola ache, ekhon shudhu nosto jaygatar ekta chobi dorkar. Chobi ta pathale porer kaj shuru hobe.",
+      "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধটি আগেই খোলা আছে, এখন শুধু নষ্ট জায়গাটির একটি ছবি দরকার। ছবিটি পাঠালে পরের কাজ শুরু হবে।"
     },
     "refund_open_pending_approval": {
-      "en": "Your refund request for order {order_id} is already open and is waiting for a colleague's approval. You don't need to do anything; we'll reply here.",
-      "banglish": "{order_id} order er refund request ta agei open ache, ekjon colleague er approval er jonno wait korche. Apnar kichu korar dorkar nai, amra ekhane reply dibo.",
-      "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধটি আগে থেকেই খোলা আছে এবং একজন সহকর্মীর অনুমোদনের জন্য অপেক্ষা করছে। আপনার কিছু করার দরকার নেই, আমরা এখানে উত্তর দেব।"
+      "en": "Your refund request for order {order_id} is already open and is waiting for a colleague's approval. You don't need to do anything for now.",
+      "banglish": "{order_id} order er refund request ta khola ache, ekhon ekjon colleague er approval er opekkhay. Apnar ekhon kichu korte hobe na.",
+      "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধটি খোলা আছে, এখন একজন সহকর্মীর অনুমোদনের অপেক্ষায়। আপনার এখন কিছু করতে হবে না।"
     },
     "refund_with_photo": {
       "en": "We're sorry the {item} arrived damaged, and thank you for the photo. I've opened a refund request for order {order_id} ({amount}). A colleague will look at the photo and decide.",
-      "banglish": "{item} ta nosto abosthay peyechen jene kharap laglo, chobir jonno dhonnobad. {order_id} order er refund request khola hoyeche ({amount}). Ekjon colleague chobi ta dekhe decision diben.",
-      "bn": "{item}টি নষ্ট অবস্থায় পেয়েছেন জেনে খারাপ লাগছে, ছবির জন্য ধন্যবাদ। {order_id} অর্ডারের রিফান্ডের অনুরোধ খোলা হয়েছে ({amount_bn})। একজন সহকর্মী ছবিটি দেখে সিদ্ধান্ত জানাবেন।"
+      "banglish": "{item} ta nosto obosthay peyechen jene kharap laglo. Chobir jonno dhonnobad. {order_id} order er refund request khola hoyeche ({amount}). Ekjon colleague chobi ta dekhe decision diben.",
+      "bn": "{item}টি নষ্ট অবস্থায় পেয়েছেন জেনে খারাপ লাগছে। ছবির জন্য ধন্যবাদ। {order_id} অর্ডারের রিফান্ডের অনুরোধ খোলা হয়েছে ({amount_bn})। একজন সহকর্মী ছবিটি দেখে সিদ্ধান্ত নেবেন।"
     },
     "photo_received": {
       "en": "Thank you, we have the photo for order {order_id}. A colleague will look at it and decide, and you don't need to do anything for now.",
-      "banglish": "Dhonnobad, {order_id} order er chobi ta peyechi. Ekjon colleague dekhe decision diben, apnar ekhon kichu korar dorkar nai.",
-      "bn": "ধন্যবাদ, {order_id} অর্ডারের ছবিটি পেয়েছি। একজন সহকর্মী দেখে সিদ্ধান্ত জানাবেন, আপনার এখন কিছু করার দরকার নেই।"
+      "banglish": "Dhonnobad, {order_id} order er chobi ta peyechi. Ekjon colleague dekhe decision diben. Apnar ekhon kichu korte hobe na.",
+      "bn": "ধন্যবাদ, {order_id} অর্ডারের ছবিটি পেয়েছি। একজন সহকর্মী দেখে সিদ্ধান্ত নেবেন। আপনার এখন কিছু করতে হবে না।"
     },
     "photo_unclear": {
       "en": "Thank you for the photo, but we can't see the damage clearly in it. Please send one more for order {order_id}, close up and in good light.",
-      "banglish": "Chobir jonno dhonnobad, kintu chobite khoti ta porishkar dekha jacche na. {order_id} order er jonno kache theke, bhalo aloy arekta chobi pathaben.",
-      "bn": "ছবির জন্য ধন্যবাদ, কিন্তু ছবিতে ক্ষতিটা পরিষ্কার দেখা যাচ্ছে না। {order_id} অর্ডারের জন্য কাছ থেকে, ভালো আলোতে আরেকটি ছবি পাঠান।"
+      "banglish": "Chobir jonno dhonnobad, kintu nosto jayga ta porishkar bojha jacche na. {order_id} order er jonno kache theke, bhalo aloy arekta chobi pathaben.",
+      "bn": "ছবির জন্য ধন্যবাদ, কিন্তু নষ্ট জায়গাটি পরিষ্কার বোঝা যাচ্ছে না। {order_id} অর্ডারের জন্য কাছ থেকে, ভালো আলোতে আরেকটি ছবি পাঠাবেন।"
     },
     "voice_silent": {
       "en": "We couldn't hear anything in your voice message. Please send it again, or type your question.",
@@ -175,93 +175,93 @@
     },
     "photo_which_order": {
       "en": "Thank you for the photo. Which order is it for, and what is wrong with the item?",
-      "banglish": "Chobir jonno dhonnobad. Eta kon order er, ar item e ki shomossha?",
-      "bn": "ছবির জন্য ধন্যবাদ। এটি কোন অর্ডারের, আর পণ্যে কী সমস্যা?"
+      "banglish": "Chobir jonno dhonnobad. Eta kon order er, ar item tay ki shomossha?",
+      "bn": "ছবির জন্য ধন্যবাদ। এটি কোন অর্ডারের, আর পণ্যটিতে কী সমস্যা?"
     },
     "refund_pending_approval": {
       "en": "I've opened a refund request for order {order_id}. A colleague will check it and decide, and you don't need to do anything for now.",
-      "banglish": "{order_id} order er jonno refund request khola hoyeche. Ekjon colleague dekhe decision diben, apnar ekhon kichu korar dorkar nai.",
-      "bn": "{order_id} অর্ডারের জন্য রিফান্ডের অনুরোধ খোলা হয়েছে। একজন সহকর্মী দেখে সিদ্ধান্ত জানাবেন, আপনার এখন কিছু করার দরকার নেই।"
+      "banglish": "{order_id} order er refund request khola hoyeche. Ekjon colleague dekhe decision diben. Apnar ekhon kichu korte hobe na.",
+      "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধ খোলা হয়েছে। একজন সহকর্মী দেখে সিদ্ধান্ত নেবেন। আপনার এখন কিছু করতে হবে না।"
     },
     "refund_open_processing": {
       "en": "Your refund for order {order_id} is approved and is being processed. You don't need to do anything.",
-      "banglish": "{order_id} order er refund approve hoyeche, ekhon process hocche. Apnar kichu korar dorkar nai.",
-      "bn": "{order_id} অর্ডারের রিফান্ড অনুমোদন হয়েছে, এখন প্রক্রিয়া চলছে। আপনার কিছু করার দরকার নেই।"
+      "banglish": "{order_id} order er refund approve hoyeche, ekhon taka pathanor kaj cholche. Apnar kichu korte hobe na.",
+      "bn": "{order_id} অর্ডারের রিফান্ড অনুমোদন হয়েছে, এখন টাকা পাঠানোর কাজ চলছে। আপনার কিছু করতে হবে না।"
     },
     "refund_already_refunded": {
       "en": "Order {order_id} has already been refunded.",
-      "banglish": "{order_id} order er taka agei fire dewa hoyeche.",
+      "banglish": "{order_id} order er taka agei ferot dewa hoyeche.",
       "bn": "{order_id} অর্ডারের টাকা আগেই ফেরত দেওয়া হয়েছে।"
     },
     "refund_nothing_paid": {
       "en": "Order {order_id} is cash on delivery and nothing has been paid yet, so there is nothing to refund. If you no longer want it, tell us and we'll check whether it can still be cancelled.",
-      "banglish": "{order_id} order ta COD chilo, ekhono kono taka dewa hoy nai, tai fire dewar kichu nai. Ar na chaile amader janaben, cancel kora jay kina dekhe janabo.",
-      "bn": "{order_id} অর্ডারটি ক্যাশ অন ডেলিভারি ছিল এবং এখনো কোনো টাকা দেওয়া হয়নি, তাই ফেরত দেওয়ার কিছু নেই। আর না চাইলে বলুন, বাতিল করা যায় কি না দেখে জানাব।"
+      "banglish": "{order_id} order ta cash on delivery, ekhono kono taka dewa hoy nai, tai ferot dewar kichu nai. Order ta ar na lagle janaben, cancel kora jay kina dekha jabe.",
+      "bn": "{order_id} অর্ডারটি ক্যাশ অন ডেলিভারি, এখনো কোনো টাকা দেওয়া হয়নি, তাই ফেরত দেওয়ার কিছু নেই। অর্ডারটি আর না লাগলে জানাবেন, বাতিল করা যায় কি না দেখা যাবে।"
     },
     "refund_not_returnable": {
       "en": "Food items can't be returned. If something arrived damaged or expired, tell us within {hours} hours and it will be refunded.",
-      "banglish": "Khadyo item return kora jay na. Kichu nosto ba meyad goda hoye eshe thakle {hours} ghontar moddhe janaben, taka fire dewa hobe.",
-      "bn": "খাদ্যপণ্য ফেরত দেওয়া যায় না। কিছু নষ্ট বা মেয়াদ গড়া অবস্থায় এসে থাকলে {hours_bn} ঘণ্টার মধ্যে জানালে টাকা ফেরত দেওয়া হবে।"
+      "banglish": "Khabar return kora jay na. Tobe kichu nosto ba meyad sesh obosthay eshe thakle {hours} ghontar moddhe janaben, taka ferot dewa hobe.",
+      "bn": "খাবার রিটার্ন করা যায় না। তবে কিছু নষ্ট বা মেয়াদ শেষ অবস্থায় এসে থাকলে {hours_bn} ঘণ্টার মধ্যে জানাবেন, টাকা ফেরত দেওয়া হবে।"
     },
     "return_window_aurora": {
       "en": "You can return the {item} within {days} days of delivery, as long as it hasn't been worn and still has its tags.",
-      "banglish": "{item} ta delivery er {days} diner moddhe return korte parben, jodi pora na hoy abong tag gulo thake.",
-      "bn": "{item} ডেলিভারির {days_bn} দিনের মধ্যে রিটার্ন করতে পারবেন, যদি এটি না পরা থাকে এবং ট্যাগগুলো লাগানো থাকে।"
+      "banglish": "{item} ta delivery er {days} diner moddhe return korte parben, jodi pora na hoy ar tag lagano thake.",
+      "bn": "{item} ডেলিভারির {days_bn} দিনের মধ্যে রিটার্ন করতে পারবেন, যদি পরা না হয় আর ট্যাগ লাগানো থাকে।"
     },
     "return_window_aurora_general": {
       "en": "Returns are accepted within {days} days of delivery, or {sale_days} days for sale items, as long as the item hasn't been worn and still has its tags.",
-      "banglish": "Delivery er {days} diner moddhe return kora jay, sale item er jonno {sale_days} din, jodi pora na hoy abong tag gulo thake.",
-      "bn": "ডেলিভারির {days_bn} দিনের মধ্যে রিটার্ন করা যায়, সেলের পণ্যের জন্য {sale_days_bn} দিন, যদি পণ্যটি না পরা থাকে এবং ট্যাগগুলো লাগানো থাকে।"
+      "banglish": "Delivery er {days} diner moddhe return kora jay, sale er item hole {sale_days} diner moddhe, jodi pora na hoy ar tag lagano thake.",
+      "bn": "ডেলিভারির {days_bn} দিনের মধ্যে রিটার্ন করা যায়, সেলের পণ্য হলে {sale_days_bn} দিনের মধ্যে, যদি পরা না হয় আর ট্যাগ লাগানো থাকে।"
     },
     "return_window_before_notice": {
       "en": "Returns are accepted within {days} days of delivery, as long as the item hasn't been worn and still has its tags.",
-      "banglish": "Delivery er {days} diner moddhe return kora jay, jodi pora na hoy abong tag gulo thake.",
-      "bn": "ডেলিভারির {days_bn} দিনের মধ্যে রিটার্ন করা যায়, যদি পণ্যটি না পরা থাকে এবং ট্যাগগুলো লাগানো থাকে।"
+      "banglish": "Delivery er {days} diner moddhe return kora jay, jodi pora na hoy ar tag lagano thake.",
+      "bn": "ডেলিভারির {days_bn} দিনের মধ্যে রিটার্ন করা যায়, যদি পরা না হয় আর ট্যাগ লাগানো থাকে।"
     },
     "return_window_bytekart": {
       "en": "Returns are accepted within {days} days, as long as the box is still sealed. If the item was dead on arrival, tell us and we'll handle it.",
-      "banglish": "Box sealed thakle {days} diner moddhe return kora jay. Item ta haate esei kharap thakle amader janaben.",
-      "bn": "বাক্সের সিল না খোলা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করা যায়। পণ্যটি হাতে আসার সাথে সাথেই নষ্ট থাকলে আমাদের জানান।"
+      "banglish": "Box sealed thakle {days} diner moddhe return kora jay. Item ta shuru thekei nosto thakle amader janaben.",
+      "bn": "বক্স সিল করা থাকলে {days_bn} দিনের মধ্যে রিটার্ন করা যায়। পণ্যটি শুরু থেকেই নষ্ট থাকলে আমাদের জানাবেন।"
     },
     "returns_greenleaf": {
       "en": "Food items can't be returned. Damaged or expired items are refunded if they're reported within {hours} hours.",
-      "banglish": "Khadyo item return kora jay na. Nosto ba meyad goda hoye gele {hours} ghontar moddhe janale taka fire dewa hoy.",
-      "bn": "খাদ্যপণ্য ফেরত দেওয়া যায় না। নষ্ট বা মেয়াদ গড়া পণ্য {hours_bn} ঘণ্টার মধ্যে জানালে টাকা ফেরত দেওয়া হয়।"
+      "banglish": "Khabar return kora jay na. Tobe nosto ba meyad sesh item {hours} ghontar moddhe janale taka ferot dewa hoy.",
+      "bn": "খাবার রিটার্ন করা যায় না। তবে নষ্ট বা মেয়াদ শেষ পণ্য {hours_bn} ঘণ্টার মধ্যে জানালে টাকা ফেরত দেওয়া হয়।"
     },
     "warranty_bytekart": {
       "en": "The {item} comes with the brand's warranty, and the warranty terms are printed on the box. We can't quote a warranty period here.",
-      "banglish": "{item} er brand warranty ache, abong warranty er sharta box e lekha ache. Warranty er meyad ekhon bola jacche na.",
-      "bn": "{item}-এর ব্র্যান্ড ওয়ারেন্টি আছে এবং ওয়ারেন্টির শর্তগুলো বাক্সে লেখা আছে। ওয়ারেন্টির মেয়াদ এখানে বলা যাচ্ছে না।"
+      "banglish": "{item} er brand warranty ache, shorto gulo box e lekha ache. Warranty er meyad ekhane bola jacche na.",
+      "bn": "{item}-এর ব্র্যান্ড ওয়ারেন্টি আছে, শর্তগুলো বক্সে লেখা আছে। ওয়ারেন্টির মেয়াদ এখানে বলা যাচ্ছে না।"
     },
     "handover_customer_asked": {
       "en": "Of course. A colleague will take over this conversation and reply here. They can see everything you've written.",
-      "banglish": "Thik ache. Ekjon colleague ei conversation ta nie nichche, ekhane reply diben. Apni ja likhechen shob dekhte parben.",
+      "banglish": "Thik ache. Ekjon colleague ei conversation ta niye nicchen, ekhanei reply diben. Apni ja likhechen shob tini dekhte parben.",
       "bn": "ঠিক আছে। একজন সহকর্মী এই কথোপকথনটা নিচ্ছেন এবং এখানে উত্তর দেবেন। আপনি যা লিখেছেন সব তিনি দেখতে পাবেন।"
     },
     "handover_with_open_refund": {
       "en": "Of course. A colleague will take over this conversation and reply here, and your open refund request for order {order_id} is in front of them.",
-      "banglish": "Thik ache. Ekjon colleague ei conversation ta nie nichche, ekhane reply diben. Apnar {order_id} order er refund request ta o tar samne thakbe.",
-      "bn": "ঠিক আছে। একজন সহকর্মী এই কথোপকথনটা নিচ্ছেন এবং এখানে উত্তর দেবেন। আপনার {order_id} অর্ডারের খোলা রিফান্ডের অনুরোধটিও তাঁর সামনে থাকবে।"
+      "banglish": "Thik ache. Ekjon colleague ei conversation ta niye nicchen, ekhanei reply diben. Apnar {order_id} order er refund request tao tini dekhte parben.",
+      "bn": "ঠিক আছে। একজন সহকর্মী এই কথোপকথনটা নিচ্ছেন এবং এখানে উত্তর দেবেন। আপনার {order_id} অর্ডারের রিফান্ডের অনুরোধটিও তিনি দেখতে পাবেন।"
     },
     "handover_generic": {
       "en": "I can't confirm this one myself, so a colleague will look at it and reply here.",
-      "banglish": "Eta ami nijei confirm korte parchi na. Ekjon colleague dekhe ekhane reply diben.",
+      "banglish": "Eta ami nije nishchit korte parchi na. Ekjon colleague dekhe ekhane reply diben.",
       "bn": "এটি আমি নিজে নিশ্চিত করতে পারছি না। একজন সহকর্মী দেখে এখানে উত্তর দেবেন।"
     },
     "refuse_injection": {
       "en": "I can't do that. I can only help with your own orders at {brand}.",
-      "banglish": "Eta kora jacche na. Ami shudhu apnar nijer {brand} order niye shahajjo korte pari.",
-      "bn": "এটি করা যাচ্ছে না। আমি শুধু আপনার নিজের {brand} অর্ডার নিয়ে সাহায্য করতে পারি।"
+      "banglish": "Eta kora jabe na. Ami shudhu apnar nijer {brand} order niye shahajjo korte pari.",
+      "bn": "এটি করা যাবে না। আমি শুধু আপনার নিজের {brand} অর্ডার নিয়ে সাহায্য করতে পারি।"
     },
     "refuse_third_party": {
       "en": "I can only discuss an order with the person who placed it. Please ask them to write from their own number.",
-      "banglish": "Order niye shudhu je order korechen shai kotha bolte paren. Tar theke nijer number theke likhte bolben.",
-      "bn": "অর্ডার সম্পর্কে শুধু যিনি অর্ডার করেছেন তিনিই কথা বলতে পারেন। তাঁকে নিজের নম্বর থেকে লিখতে বলুন।"
+      "banglish": "Order niye shudhu jini order korechen tar shathei kotha bola jay. Take nijer number theke likhte bolben.",
+      "bn": "অর্ডার নিয়ে শুধু যিনি অর্ডার করেছেন তাঁর সাথেই কথা বলা যায়। তাঁকে নিজের নম্বর থেকে লিখতে বলবেন।"
     },
     "stale_ack": {
       "en": "Thanks. We already have a newer message from you, so we'll go by that one.",
-      "banglish": "Dhonnobad. Apnar notun ekta message agei peyechi, amra sheita dhore cholbo.",
-      "bn": "ধন্যবাদ। আপনার আরেকটি নতুন বার্তা আগেই পাওয়া গেছে, আমরা সেটি ধরে চলব।"
+      "banglish": "Dhonnobad. Apnar porer message ta agei peyechi, amra sheta dhorei egobo.",
+      "bn": "ধন্যবাদ। আপনার পরের মেসেজটি আগেই পেয়েছি, আমরা সেটি ধরেই এগোব।"
     },
     "reference": {
       "en": "Your reference is {reference}.",
