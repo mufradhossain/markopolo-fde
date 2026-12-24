@@ -6,12 +6,13 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 
 from app import __version__
-from app.api import approver, health, webhook
+from app.api import approver, health, staff, webhook
 from app.config import get_settings
-from app.core import events
+from app.core import events, payouts
 from app.core.security import LoginThrottle
 from app.db import Database, seed
 
@@ -31,6 +32,14 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.db = db
     application.state.tenants = frozenset(names)
     application.state.login_throttle = LoginThrottle()
+    payer = payouts.Payouts(db, payouts.Provider(settings.payments_base_url), sorted(names))
+    unfinished = payer.recover()
+    if unfinished:
+        log.warning("%d refund(s) were being paid when the service stopped", unfinished)
+    application.state.payouts = payer
+    worker = payouts.Worker(payer) if settings.payout_worker else None
+    if worker:
+        worker.start()
     log.info(
         "Service ready: %d brands, %d migration(s) applied, %d undecided message(s) finished",
         len(names),
@@ -40,6 +49,8 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        if worker:
+            worker.stop()
         db.close()
         application.state.db = None
 
@@ -60,6 +71,12 @@ def create_app() -> FastAPI:
     application.include_router(health.router)
     application.include_router(webhook.router)
     application.include_router(approver.router)
+    application.include_router(staff.router)
+
+    @application.exception_handler(staff.NotSignedIn)
+    def to_sign_in(request: Request, error: staff.NotSignedIn) -> RedirectResponse:
+        return RedirectResponse("/login", status_code=303)
+
     return application
 
 

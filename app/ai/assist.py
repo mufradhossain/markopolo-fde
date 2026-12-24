@@ -52,8 +52,9 @@ POLICY_QUESTIONS = frozenset(
         "cancel.unclear",
         "cancel.policy_silent",
         "refund.unclear",
-        "refund.return_window_unknown",
-        "refund.window_unknown",
+        "refund.not_delivered",
+        "policy.returns_silent",
+        "policy.warranty_silent",
         "refund.method_unknown",
         "refund.nothing_paid",
     }

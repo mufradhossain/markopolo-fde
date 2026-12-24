@@ -130,9 +130,5 @@ def test_bangla_digits_translate_only_digits() -> None:
     assert templates.bangla_digits("10 days") == "১০ days"
 
 
-def test_limit_and_return_days_constants_are_single_sources() -> None:
+def test_the_approval_limit_is_the_briefs() -> None:
     assert rules.APPROVAL_LIMIT_BDT == 2000
-    assert rules.AURORA_RETURN_DAYS_AFTER_NOTICE == 10
-    assert rules.AURORA_SALE_DAYS_AFTER_NOTICE == 3
-    assert rules.BYTEKART_RETURN_DAYS == 7
-    assert rules.GREENLEAF_DAMAGE_REPORT_HOURS == 24

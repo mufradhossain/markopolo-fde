@@ -9,7 +9,7 @@ import pytest
 
 from app.core import events, intents, rules, templates
 from app.core.language import LANGUAGES
-from tests.support import delivery
+from tests.support import delivery, policy_text
 
 
 def decide(text: str, tenant: str, status: str, payment: str = "bKash") -> rules.Proposal:
@@ -21,7 +21,7 @@ def decide(text: str, tenant: str, status: str, payment: str = "bKash") -> rules
             now=datetime(2026, 12, 24, tzinfo=UTC),
             text=text,
             orders=(order,),
-            policy=rules.Policy(1, "x"),
+            policy=rules.Policy(1, "x", policy_text(tenant)),
         )
     )
 

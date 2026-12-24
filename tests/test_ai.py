@@ -12,7 +12,7 @@ import pytest
 
 from app.ai import assist, client, prompt
 from app.core import intents, rules
-from app.db import seed
+from tests.support import policy_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +26,7 @@ def facts(text: str, tenant="bytekart", status="placed", payment="bKash", item="
         orders=tuple(
             rules.Order(f"ORD-100{i + 1}", item, 1, 1500, status, payment) for i in range(n)
         ),
-        policy=rules.Policy(1, "x"),
+        policy=rules.Policy(1, "x", policy_text(tenant)),
         customer="+8801711000001",
     )
 
@@ -45,8 +45,7 @@ def says(reply="Thanks for writing to us today.", intent="order_status", action=
 
 
 def run(f: rules.Facts, ask) -> assist.Assisted:
-    policy = (seed.data_dir() / "policies" / f"{f.tenant}.md").read_text(encoding="utf-8")
-    return assist.assist(f, policy, ask)
+    return assist.assist(f, policy_text(f.tenant), ask)
 
 
 def test_the_shipped_prompt_is_the_measured_one() -> None:

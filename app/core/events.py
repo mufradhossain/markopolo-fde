@@ -500,21 +500,28 @@ def _apply(
         return [ActionTaken("address_change", action.order_id, "saved", decision_id)]
 
     if action.kind == "refund_request":
+        state = str(action.context.get("state", "awaiting_photo"))
         created = conn.execute(
             "INSERT INTO refund_requests"
             " (tenant, customer, order_id, amount_bdt, state, reason, decision_id)"
-            " VALUES (%s, %s, %s, %s, 'awaiting_photo', 'photo_required', %s)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)"
             " ON CONFLICT (tenant, order_id) WHERE state NOT IN"
             " ('succeeded', 'rejected', 'withdrawn', 'failed_final') DO NOTHING"
             " RETURNING request_id",
-            (tenant, customer, action.order_id, action.amount_bdt, decision_id),
+            (
+                tenant,
+                customer,
+                action.order_id,
+                action.amount_bdt,
+                state,
+                str(action.context.get("reason", "photo_required")),
+                decision_id,
+            ),
         ).fetchone()
         if created is None:
             raise PreconditionsChanged()  # a request is already open for this order
-        _note(conn, decision_id, action.kind, {"state": "awaiting_photo", **created})
-        return [
-            ActionTaken("refund_request", action.order_id, "awaiting_photo", created["request_id"])
-        ]
+        _note(conn, decision_id, action.kind, {"state": state, **created})
+        return [ActionTaken("refund_request", action.order_id, state, created["request_id"])]
 
     if action.kind == "handover":
         ticket = conn.execute(
@@ -675,7 +682,7 @@ def _load_facts(
         now=now,
         text=event["text"],
         orders=orders,
-        policy=rules.Policy(policy["version"], policy["sha256"]),
+        policy=rules.Policy(policy["version"], policy["sha256"], policy["text"]),
         open_refunds=open_refunds,
         refunded=frozenset(refunded),
         delivery_flags=frozenset({GAP_BEFORE} if gap_before else ()),

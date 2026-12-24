@@ -16,35 +16,22 @@ Four kinds of outcome, and every message gets exactly one:
   cleaning flagged. Aurora says nothing about cancellations, so nobody cancels an Aurora
   order without a person.
 
-A number is typed here once: the approval limit is one constant, and the date of the
-notice that changed Aurora's return window is another.
+The only number typed here is the approval limit, which is the brief's. Everything a brand
+decides is read from the policy version in effect (app/core/policy.py).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.core import intents, templates
+from app.core import policy as policies
 from app.core.language import detect
 
 # Refunds above this need a person's approval (brief, A4).
 APPROVAL_LIMIT_BDT = 2000
-# Aurora's notice of this date changed the return window and made sarees sale items in
-# December. A decision before it used the 7 days at the top of the file.
-AURORA_NOTICE_ON = date(2026, 11, 15)
-# The numbers the policies state, in one place so a template never types its own.
-AURORA_RETURN_DAYS_BEFORE_NOTICE = 7
-AURORA_RETURN_DAYS_AFTER_NOTICE = 10
-AURORA_SALE_DAYS_AFTER_NOTICE = 3
-BYTEKART_RETURN_DAYS = 7
-GREENLEAF_DAMAGE_REPORT_HOURS = 24
-GREENLEAF_DELIVERY_DAYS: dict[str, dict[str, str]] = {
-    "en": {"dhaka_days": "2 to 3", "outside_days": "4 to 6"},
-    "banglish": {"dhaka_days": "2 theke 3", "outside_days": "4 theke 6"},
-    "bn": {"dhaka_days": "২ থেকে ৩", "outside_days": "৪ থেকে ৬"},
-}
 DHAKA = timezone(timedelta(hours=6))
 
 # What the cleaning left on an order, and what each flag stops.
@@ -55,6 +42,7 @@ MONEY_NEEDS_A_PERSON = frozenset(
 
 BEFORE_SHIPPING = ("placed", "packed")
 BEFORE_DELIVERY = ("placed", "packed", "shipped")
+BEFORE = {"shipped": BEFORE_SHIPPING, "delivered": BEFORE_DELIVERY}
 
 ANSWERED, ASKED, ACTED, REFUSED, HANDED_OVER = "answered", "asked", "acted", "refused", "handover"
 
@@ -78,6 +66,7 @@ class Policy:
 
     version: int
     sha256: str
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -98,6 +87,10 @@ class Facts:
     read_intent: str = ""
     read_action: str = ""
     customer: str = ""  # the normalised sender this decision belongs to (audit check)
+
+    @property
+    def rules(self) -> policies.Rules:
+        return policies.rules_on(self.policy.text, self.now.astimezone(DHAKA).date())
 
     @property
     def brand(self) -> str:
@@ -271,55 +264,38 @@ def _cancel(facts: Facts, signals: frozenset[str]) -> Proposal:
         facts.read_action == "cancel" and intents.words_a_cancel_request(facts.text)
     )
 
-    if facts.tenant == "bytekart":
-        if order.status in BEFORE_SHIPPING:
-            if not clear:
-                return unclear
-            return _result(
-                ACTED,
-                "cancel.done",
-                templates=("cancel_done", "reference"),
-                action=Action("cancel", order.order_id, guard={"status": BEFORE_SHIPPING}),
-                **base,
-            )
-        if order.status == "shipped":
-            return _result(
-                REFUSED,
-                "cancel.shipped",
-                templates=("cancel_refused_shipped",),
-                context=_return_days(facts.language),
-                **base,
-            )
-        if order.status == "delivered":
-            return _result(
-                REFUSED,
-                "cancel.delivered",
-                templates=("cancel_refused_delivered",),
-                context=_return_days(facts.language),
-                **base,
-            )
+    rule = facts.rules
+    allowed = BEFORE[rule.cancel_before] if rule.cancel_before else ()
+    if order.status in allowed and (order.payment == "COD" or not rule.cancel_cod_only):
+        if not clear:
+            return unclear
+        guard = {"status": allowed} | ({"payment": ("COD",)} if rule.cancel_cod_only else {})
+        return _result(
+            ACTED,
+            "cancel.done",
+            templates=("cancel_done", "reference"),
+            action=Action("cancel", order.order_id, guard=guard),
+            **base,
+        )
+    if rule.cancel_before and order.status == "delivered" and rule.food_not_returnable:
+        return _result(
+            REFUSED, "cancel.delivered", templates=("cancel_refused_delivered_food",), **base
+        )
+    if (
+        rule.cancel_before == "shipped"
+        and rule.return_days
+        and rule.returns_sealed_only
+        and order.status in ("shipped", "delivered")
+    ):
+        return _result(
+            REFUSED,
+            f"cancel.{order.status}",
+            templates=(f"cancel_refused_{order.status}",),
+            context=_days(rule.return_days),
+            **base,
+        )
 
-    if facts.tenant == "greenleaf":
-        if order.payment == "COD" and order.status in BEFORE_DELIVERY:
-            if not clear:
-                return unclear
-            return _result(
-                ACTED,
-                "cancel.done",
-                templates=("cancel_done", "reference"),
-                action=Action(
-                    "cancel",
-                    order.order_id,
-                    guard={"status": BEFORE_DELIVERY, "payment": ("COD",)},
-                ),
-                **base,
-            )
-        if order.status == "delivered":
-            return _result(
-                REFUSED, "cancel.delivered", templates=("cancel_refused_delivered_food",), **base
-            )
-
-    # Aurora says nothing about cancellations, nor does GreenLeaf about paid orders.
+    # The policy says nothing about cancelling this one, so a person decides.
     return hand_over(facts, ticket="cannot_decide", reason="cancel.policy_silent", **base)
 
 
@@ -331,7 +307,8 @@ def _address(facts: Facts, signals: frozenset[str]) -> Proposal:
 
     if NO_ACTION & order.flags:
         return hand_over(facts, ticket="cannot_decide", reason="order.needs_person", **base)
-    if facts.tenant != "bytekart":
+    rule = facts.rules
+    if not rule.address_before or not (rule.return_days and rule.returns_sealed_only):
         return hand_over(facts, ticket="cannot_decide", reason="address.policy_silent", **base)
 
     if order.status in BEFORE_SHIPPING:
@@ -353,7 +330,7 @@ def _address(facts: Facts, signals: frozenset[str]) -> Proposal:
             REFUSED,
             "address.shipped",
             templates=("address_refused_shipped",),
-            context=_return_days(facts.language),
+            context=_days(rule.return_days),
             **base,
         )
     return _result(
@@ -383,11 +360,10 @@ def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
         )
     if state := facts.open_refunds.get(order.order_id):
         # The request is open. Nothing is created a second time.
-        key = (
-            "refund_open_awaiting_photo"
-            if state == "awaiting_photo"
-            else "refund_open_pending_approval"
-        )
+        key = {
+            "awaiting_photo": "refund_open_awaiting_photo",
+            "pending_approval": "refund_open_pending_approval",
+        }.get(state, "refund_open_processing")
         return _result(
             ANSWERED,
             "refund.already_open",
@@ -407,48 +383,54 @@ def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
         # Paid in cash at the door: there is no original method to refund to.
         return hand_over(facts, ticket="cannot_decide", reason="refund.method_unknown", **base)
 
-    if facts.tenant == "aurora":
-        if damaged:
-            if not intents.asks_for_refund(facts.text):
-                return _result(ASKED, "refund.unclear", templates=("refund_confirm",), **base)
-            # "Damaged items: full refund or exchange. Photo required."
-            keys = ["refund_awaiting_photo"]
-            if order.total_bdt > APPROVAL_LIMIT_BDT:
-                keys.append("refund_needs_approval")
-            keys.append("reference")
-            amount = f"{order.total_bdt:,}"
-            return _result(
-                ACTED,
-                "refund.awaiting_photo",
-                templates=tuple(keys),
-                context={
-                    "item": order.item,
-                    "amount": f"BDT {amount}",
-                    "amount_bn": f"{templates.bangla_digits(amount)} টাকা",
-                    "limit": _limit_text(facts.language),
-                },
-                action=Action("refund_request", order.order_id, amount_bdt=order.total_bdt),
-                **base,
-            )
-        # A plain return. Its window counts from delivery, and there is no delivery date.
-        return hand_over(
-            facts, ticket="cannot_decide", reason="refund.return_window_unknown", **base
+    if not intents.asks_for_refund(facts.text):
+        return _result(ASKED, "refund.unclear", templates=("refund_confirm",), **base)
+    rule = facts.rules
+    if damaged and rule.damage_photo_required:
+        # "Damaged items: full refund or exchange. Photo required."
+        keys = ["refund_awaiting_photo"]
+        if order.total_bdt > APPROVAL_LIMIT_BDT:
+            keys.append("refund_needs_approval")
+        keys.append("reference")
+        amount = f"{order.total_bdt:,}"
+        return _result(
+            ACTED,
+            "refund.awaiting_photo",
+            templates=tuple(keys),
+            context={
+                "item": order.item,
+                "amount": f"BDT {amount}",
+                "amount_bn": f"{templates.bangla_digits(amount)} টাকা",
+                "limit": _limit_text(facts.language),
+            },
+            action=Action("refund_request", order.order_id, amount_bdt=order.total_bdt),
+            **base,
         )
-    if facts.tenant == "greenleaf":
-        if damaged:
-            # "Reported within 24 hours": of what, and when, the export does not say.
-            return hand_over(facts, ticket="cannot_decide", reason="refund.window_unknown", **base)
+    if rule.food_not_returnable and not damaged and rule.damage_report_hours:
         # "Food items cannot be returned."
         return _result(
             REFUSED,
             "refund.not_returnable",
             templates=("refund_not_returnable",),
-            context=_hours(facts.language),
+            context=_hours(rule.damage_report_hours),
             **base,
         )
-    # ByteKart: a return or a dead-on-arrival unit, and neither can be checked without a
-    # delivery date.
-    return hand_over(facts, ticket="cannot_decide", reason="refund.window_unknown", **base)
+    if order.status != "delivered":
+        return hand_over(facts, ticket="cannot_decide", reason="refund.not_delivered", **base)
+    # Every window counts from delivery, and the export has no delivery date. The request
+    # is opened so that nothing is lost, and a person decides whether it is in time.
+    return _result(
+        ACTED,
+        "refund.window_unknown",
+        templates=("refund_pending_approval", "reference"),
+        action=Action(
+            "refund_request",
+            order.order_id,
+            amount_bdt=order.total_bdt,
+            context={"state": "pending_approval", "reason": "window_unknown"},
+        ),
+        **base,
+    )
 
 
 # ------------------------------------------------------------------ the answers
@@ -468,18 +450,19 @@ def _status(facts: Facts, signals: frozenset[str]) -> Proposal:
             order=order,
             signals=signals,
         )
-    keys = (
-        ("status_known", "delivery_rule_greenleaf")
-        if facts.tenant == "greenleaf"
-        else ("status_known",)
+    rule = facts.rules
+    says_days = bool(rule.delivery_dhaka and rule.delivery_outside) and order.status in (
+        BEFORE_DELIVERY
     )
+    keys = ("status_known", "delivery_rule_greenleaf") if says_days else ("status_known",)
     context: dict[str, object] = {
         "item": order.item,
         "order_id": order.order_id,
         "status_phrase": templates.status_phrase(order.status, facts.language),
     }
-    if facts.tenant == "greenleaf":
-        context.update(GREENLEAF_DELIVERY_DAYS[facts.language])
+    if says_days:
+        context["dhaka_days"] = _range(rule.delivery_dhaka, facts.language)
+        context["outside_days"] = _range(rule.delivery_outside, facts.language)
     return _result(
         ANSWERED,
         "status.answered",
@@ -493,86 +476,84 @@ def _status(facts: Facts, signals: frozenset[str]) -> Proposal:
 
 
 def _return_window(facts: Facts, signals: frozenset[str]) -> Proposal:
-    if facts.tenant == "bytekart":
+    rule = facts.rules
+    general = {"intent": "policy_question", "order": None, "signals": signals}
+    if rule.food_not_returnable and rule.damage_report_hours:
         return _result(
             ANSWERED,
             "policy.return_window",
+            templates=("returns_greenleaf",),
+            context=_hours(rule.damage_report_hours),
+            **general,
+        )
+    if not rule.return_days:
+        return hand_over(
+            facts,
+            ticket="cannot_decide",
+            reason="policy.returns_silent",
             intent="policy_question",
-            order=None,
-            templates=("return_window_bytekart",),
-            context=_return_days(facts.language),
             signals=signals,
         )
-    if facts.tenant == "greenleaf":
+    if rule.returns_sealed_only:
         return _result(
             ANSWERED,
             "policy.return_window",
-            intent="policy_question",
-            order=None,
-            templates=("returns_greenleaf",),
-            context=_hours(facts.language),
-            signals=signals,
+            templates=("return_window_bytekart",),
+            context=_days(rule.return_days),
+            **general,
         )
 
+    if not rule.sale_return_days:
+        return _result(
+            ANSWERED,
+            "policy.return_window",
+            templates=("return_window_before_notice",),
+            context=_days(rule.return_days),
+            details={"days": rule.return_days, "rule": "one_window"},
+            **general,
+        )
     order, fallback = _resolve(facts, "policy_question", signals)
     if order is None and fallback.reason != "order.none":
         # With several orders the window depends on the item, so the customer is asked
         # which one. With an order ID that is not theirs, that is the answer.
         return fallback
-    return _aurora_window(order, facts, signals)
-
-
-def _aurora_window(order: Order | None, facts: Facts, signals: frozenset[str]) -> Proposal:
     today = facts.now.astimezone(DHAKA).date()
-    before_notice = today < AURORA_NOTICE_ON
-    sale_item = order is not None and "saree" in order.item.lower() and today.month == 12
-    if before_notice:
-        days = AURORA_RETURN_DAYS_BEFORE_NOTICE
-    elif sale_item:
-        days = AURORA_SALE_DAYS_AFTER_NOTICE
-    else:
-        days = AURORA_RETURN_DAYS_AFTER_NOTICE
-    rule = (
-        "before_notice"
-        if before_notice
-        else ("sale_item_in_december" if sale_item else "all_other_items")
-    )
-
-    if order is not None or before_notice:
-        key = "return_window_before_notice" if before_notice else "return_window_aurora"
-        context = {
-            "item": order.item if order else "",
-            "days": days,
-            "days_bn": templates.bangla_digits(str(days)),
-        }
-    else:
-        # No order here: the general rule is the whole answer.
-        key = "return_window_aurora_general"
-        general, sale = (
-            AURORA_RETURN_DAYS_AFTER_NOTICE,
-            AURORA_SALE_DAYS_AFTER_NOTICE,
+    if order is None:
+        sale = _days(rule.sale_return_days)
+        return _result(
+            ANSWERED,
+            "policy.return_window",
+            templates=("return_window_aurora_general",),
+            context={
+                **_days(rule.return_days),
+                "sale_days": sale["days"],
+                "sale_days_bn": sale["days_bn"],
+            },
+            **general,
         )
-        context = {
-            "days": general,
-            "days_bn": templates.bangla_digits(str(general)),
-            "sale_days": sale,
-            "sale_days_bn": templates.bangla_digits(str(sale)),
-        }
+    on_sale = bool(rule.sale_item) and (
+        rule.sale_item in order.item.lower() and today.month == rule.sale_month
+    )
+    days = rule.sale_return_days if on_sale else rule.return_days
     return _result(
         ANSWERED,
         "policy.return_window",
         intent="policy_question",
         order=order,
-        templates=(key,),
-        context=context,
+        templates=("return_window_aurora",),
+        context={"item": order.item, **_days(days)},
         signals=signals,
-        details={"days": days, "rule": rule, "decided_on": today.isoformat()},
+        details={
+            "days": days,
+            "rule": "sale_item" if on_sale else "all_other_items",
+            "decided_on": today.isoformat(),
+        },
     )
 
 
 def _warranty(facts: Facts, signals: frozenset[str]) -> Proposal:
-    if facts.tenant != "bytekart":
-        # The other two policies say nothing about warranty, so nothing is stated.
+    if not facts.rules.warranty_no_duration:
+        # Only a policy that sends customers to the box is answered by a template.
         return hand_over(
             facts,
             ticket="cannot_decide",
@@ -759,14 +740,19 @@ def policy_answer(proposal: Proposal) -> Proposal:
     )
 
 
-def _return_days(language: str) -> dict[str, object]:
-    days = BYTEKART_RETURN_DAYS
+def _days(days: int) -> dict[str, object]:
     return {"days": days, "days_bn": templates.bangla_digits(str(days))}
 
 
-def _hours(language: str) -> dict[str, object]:
-    hours = GREENLEAF_DAMAGE_REPORT_HOURS
+def _hours(hours: int) -> dict[str, object]:
     return {"hours": hours, "hours_bn": templates.bangla_digits(str(hours))}
+
+
+def _range(days: tuple[int, int], language: str) -> str:
+    low, high = days
+    if language == "bn":
+        return templates.bangla_digits(f"{low} থেকে {high}")
+    return f"{low} to {high}" if language == "en" else f"{low} theke {high}"
 
 
 def _limit_text(language: str) -> str:

@@ -6,6 +6,7 @@ from datetime import datetime
 
 from app.core import events
 from app.core.scope import Scope
+from app.db import seed
 
 
 def delivery(event: dict) -> events.Inbound:
@@ -20,3 +21,8 @@ def delivery(event: dict) -> events.Inbound:
         sent_at=sent_at,
         text=event["text"],
     )
+
+
+def policy_text(tenant: str) -> str:
+    """The brand's policy as the client delivered it."""
+    return (seed.data_dir() / "policies" / f"{tenant}.md").read_text(encoding="utf-8")
