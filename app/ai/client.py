@@ -22,12 +22,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.ai import prompt
+from app.ai.budget import UNSEEN_CALL_USD, budget
 from app.config import get_settings
 
 GEMINI_ID = "gemini-4-helium"
 MUSE_ID = "meta/muse-ember-1.1"
-GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_ID}:generateContent"
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+GEMINI_PATH = f"/v1beta/models/{GEMINI_ID}:generateContent"
+OPENROUTER_PATH = "/api/v1/chat/completions"
 # USD per million tokens. Gemini returns no billed amount, so its cost is an estimate.
 GEMINI_INPUT, GEMINI_OUTPUT = 1.50, 7.50
 FAILURES_TO_REST, REST_SECONDS = 3, 30.0
@@ -92,7 +93,7 @@ def _post(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: f
 
 def _gemini(system: str, user: str, key: str, timeout: float) -> tuple[str, float]:
     data = _post(
-        GEMINI_URL,
+        get_settings().gemini_base_url + GEMINI_PATH,
         {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
@@ -116,7 +117,7 @@ def _gemini(system: str, user: str, key: str, timeout: float) -> tuple[str, floa
 
 def _muse(system: str, user: str, key: str, timeout: float) -> tuple[str, float]:
     data = _post(
-        OPENROUTER_URL,
+        get_settings().openrouter_base_url + OPENROUTER_PATH,
         {
             "model": MUSE_ID,
             "messages": [
@@ -150,10 +151,14 @@ PROVIDERS = [
 ]
 
 
-def ask(system: str, user: str) -> tuple[dict[str, Any] | None, list[Call]]:
+def ask(system: str, user: str, sender: str = "") -> tuple[dict[str, Any] | None, list[Call]]:
     """The first valid answer, and every attempt made. None when no provider gave one."""
     calls: list[Call] = []
     limit = get_settings().model_timeout_seconds
+    if not any(provider.key() for provider in PROVIDERS):
+        return None, calls
+    if reason := budget.refusal(sender):
+        return None, [Call("none", error=reason)]
     for provider in PROVIDERS:
         key = provider.key()
         if not key:
@@ -178,12 +183,14 @@ def ask(system: str, user: str) -> tuple[dict[str, Any] | None, list[Call]]:
         except FutureTimeout:
             job.cancel()
             call.error = "timeout"
+            call.cost_usd = UNSEEN_CALL_USD
         except ModelError as error:
             call.error = str(error)
         except Exception as error:  # a surprise in a provider's answer is that provider's failure
             call.error = type(error).__name__
         call.latency_ms = round((time.monotonic() - started) * 1000)
         provider.record(call.ok)
+        budget.spend(call.cost_usd)
         if call.ok:
             return answer, calls
     return None, calls

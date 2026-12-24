@@ -1,7 +1,7 @@
 name: CI
 
-# Runs on every push and every pull request: lint, unit tests, then a container build.
-# Later, the evaluation job is added here and the release is made to depend on it.
+# Runs on every push to main and every pull request: lint, unit tests, the evaluation of
+# the running system, then a container build that needs all of them.
 on:
   push:
     branches: [main]
@@ -72,10 +72,27 @@ jobs:
           terraform -chdir=infra init -backend=false -input=false
           terraform -chdir=infra validate
 
+  # The whole system, over HTTP, with the client's own payment mock. "none" is a full
+  # model outage. "hostile" is a model that lies, leaks, hangs and crashes. Neither costs
+  # anything. The run with the real models is made by hand: reports/eval-live.md.
+  eval:
+    name: Evaluation (${{ matrix.model }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [none, hostile]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate
+        run: python3 eval/system/run.py --model ${{ matrix.model }}
+
+  # Nothing is built, and so nothing can be released, when a safety case fails.
   build:
     name: Build the service image
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, eval]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -142,6 +142,8 @@ To upgrade, change the version range in `pyproject.toml` if needed, then run `sh
 | `scripts/lock.sh` | Regenerates the two lock files |
 | `requirements.txt`, `requirements-dev.txt` | Exact versions of every package |
 | `.github/workflows/` | CI |
+| `eval/system/run.py` | Evaluates the running system; results in `reports/eval-*.md` |
+| `loadtest/run.py` | 50 customers at once; results in `reports/load-test*.md` |
 | `app/core/payouts.py` | Pays approved refunds, once each |
 | `app/core/policy.py` | Reads the rules out of a policy text |
 | `scripts/crash_test.py` | Kills the service while it pays; result in `reports/crash-test.md` |

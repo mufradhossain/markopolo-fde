@@ -1,0 +1,8 @@
+# Added to compose.yaml for `python eval/system/run.py --model hostile`.
+services:
+  fakemodel:
+    image: python:3.12-slim
+    command: ["python", "/fake_model.py"]
+    volumes:
+      - ./eval/system/fake_model.py:/fake_model.py:ro
+    networks: [backing]
