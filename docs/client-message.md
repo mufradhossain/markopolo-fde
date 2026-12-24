@@ -2,13 +2,13 @@
 
 Hello,
 
-Next week the agent can take over your most common questions, with your team watching. It won't handle everything yet, and I don't think it should.
+Next week the agent can take over your most common questions, with your team watching. It shouldn't handle everything yet.
 
 **Ready next week, starting with ByteKart**
 
 - It answers order and policy questions in Bangla, Banglish and English.
-- It accepts cancellations and address changes your policy allows. Your team enters them in your order system for now.
-- It prepares refunds, and one of your people approves each one.
+- It accepts cancellations and address changes your policy allows. For now, your team enters them in your order system.
+- It prepares refunds for one of your people to approve.
 - It passes anything unclear to your team.
 
 **Not ready, and why**
@@ -19,14 +19,14 @@ Next week the agent can take over your most common questions, with your team wat
 
 Last month a customer was told about another brand's order. The agent only sees one customer's orders at one brand, and we test that before every release.
 
-**What I need by Tuesday**
+**What I need, as early as possible**
 
 1. Access to ByteKart's messaging channel
 2. An order export with delivery dates
 3. One person per brand to approve refunds
 4. Aurora's rule for cancellations
 
-If these arrive on time, ByteKart starts on Thursday and the other brands follow a week later. Every Thursday I'll send you reply times, how many messages needed a person, and every mistake.
+If these arrive by Tuesday, ByteKart can go live by the end of next week, once it passes our tests. The other brands follow one at a time. Every Thursday I'll send you reply times, handovers to your team, and every mistake.
 
 Best regards,  
 Mufrad

@@ -1,6 +1,6 @@
 # Team plan: two junior engineers, two weeks
 
-**Goal.** ByteKart's support team uses the service with real customers by the end of week 1, with a person watching every reply. Aurora and GreenLeaf join in week 2.
+**Goal.** ByteKart goes live by the end of week 1, once it passes our tests, with a person watching every reply. Aurora and then GreenLeaf follow in week 2, each only after its own tests. These dates need the client's access by day 2.
 
 **How I split it.** Each junior owns one outcome from design to demo, so they can see their work being used. I keep the parts where a mistake moves money or shows one customer's data to another. Four days are planned in each week of five, because something will go wrong.
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | **Junior A:** orders and quality | Refresh orders from ByteKart every hour, with delivery dates (2 days). Turn 50 real past conversations into test cases with the support team (2 days) | The same feed for Aurora and GreenLeaf (2 days). Check return and damage deadlines, now that delivery dates exist (2 days) |
 | **Junior B:** channel and staff tools | Receive and answer messages on ByteKart's channel, with signed messages (3 days). A list of cancellations and address changes for staff to enter in the order system (1 day) | The channel for the other two brands (2 days). Search and a 30-minute reminder on the approval page (2 days) |
-| **Me** | Refunds, data isolation, message order and releases. ByteKart's launch and daily calls with the client | The other two launches. Nightly comparison with the payment provider. Handover notes |
+| **Me** | Refunds, data isolation, message order and releases. ByteKart's launch and daily calls with the client | Aurora's launch, then GreenLeaf's. Nightly comparison with the payment provider. Handover notes |
 
 **Day 1, for both.** Run the system, break the cancellation rule on purpose, watch the evaluation block the release, and fix it. It teaches the safety net before they need it.
 
