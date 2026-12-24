@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     order_grace_seconds: float = Field(default=3.0, gt=0)
     processing_lease_seconds: float = Field(default=20.0, gt=0)
 
+    # The models. A provider with no key is skipped; with neither, the rules answer alone.
+    # Two calls at this limit still end before the processing lease does.
+    gemini_api_key: str = Field(default="", repr=False)
+    openrouter_api_key: str = Field(default="", repr=False)
+    model_timeout_seconds: float = Field(default=8.0, gt=0, le=9)
+
     # How long an approver stays signed in.
     session_hours: int = Field(default=12, ge=1, le=168)
 

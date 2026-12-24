@@ -37,6 +37,7 @@ from typing import Any
 
 from psycopg.types.json import Json
 
+from app.ai import assist, client
 from app.config import get_settings
 from app.core import intents, reply_check, rules, templates
 from app.core.language import detect, script_matches
@@ -329,9 +330,17 @@ def _decide_and_commit(
 ) -> Decision | None:
     """Decide outside any transaction, then commit once. None means the lease was lost."""
     scope = Scope(event["tenant"], event["customer"])
+    answers: list = []  # the model is asked once, however often the order moves under us
+
+    def ask(system: str, user: str):
+        if not answers:
+            answers.append(client.ask(system, user))
+        return answers[0]
+
     for attempt in range(1, 4):
+        actor = "rules"
         with db.customer(scope) as conn:
-            facts = _load_facts(conn, event, gap_before=gap_before)
+            facts, policy_text = _load_facts(conn, event, gap_before=gap_before)
         if attempt == 3:
             # The order moved twice under the decision already. It will not stand still
             # for a third try, so a person takes it.
@@ -339,10 +348,14 @@ def _decide_and_commit(
                 facts, ticket="cannot_decide", reason="action.changed_under_decision"
             )
         else:
-            proposal = _checked(rules.decide(facts), facts)
+            assisted = assist.assist(facts, policy_text, ask)
+            facts, actor = assisted.facts, assisted.actor
+            proposal = _checked(assisted.proposal, facts)
+            if not proposal.text:
+                actor = "rules"
         try:
             with db.customer(scope) as conn:
-                return _commit(conn, event, lease, proposal, facts, started)
+                return _commit(conn, event, lease, proposal, facts, started, actor)
         except PreconditionsChanged:
             continue
         except LeaseLost:
@@ -386,6 +399,7 @@ def _commit(
     proposal: rules.Proposal,
     facts: rules.Facts,
     started: float,
+    actor: str = "rules",
 ) -> Decision:
     """Write the record, the action and the reply, or none of them."""
     tenant, customer = event["tenant"], event["customer"]
@@ -403,6 +417,7 @@ def _commit(
     decision_id = _insert_decision(
         conn,
         event,
+        actor=actor,
         outcome=proposal.outcome,
         reason=proposal.reason,
         intent=proposal.intent,
@@ -549,6 +564,7 @@ def _insert_decision(
     *,
     outcome: str,
     reason: str,
+    actor: str = "rules",
     reply: str | None = None,
     language: str | None = None,
     intent: str | None = None,
@@ -564,13 +580,14 @@ def _insert_decision(
         "INSERT INTO decisions"
         " (tenant, customer, event_id, seq, actor, outcome, reason, intent, order_id,"
         " policy_version, policy_sha256, flags, input_text, reply, language, details, latency_ms)"
-        " VALUES (%s, %s, %s, %s, 'rules', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         " RETURNING decision_id",
         (
             event["tenant"],
             event["customer"],
             event["event_id"],
             event["seq"],
+            actor,
             outcome,
             reason,
             intent,
@@ -601,11 +618,13 @@ def _set_event_state(
         raise RuntimeError("the event changed under this decision; nothing was written")
 
 
-def _load_facts(conn: Any, event: Mapping[str, Any], *, gap_before: bool) -> rules.Facts:
-    """Everything the rules may look at, and nothing else: one customer, one brand."""
+def _load_facts(
+    conn: Any, event: Mapping[str, Any], *, gap_before: bool
+) -> tuple[rules.Facts, str]:
+    """Everything a decision may look at: one customer, one brand, and its policy text."""
     tenant, customer = event["tenant"], event["customer"]
     policy = conn.execute(
-        "SELECT version, sha256 FROM policy_versions"
+        "SELECT version, sha256, text FROM policy_versions"
         " WHERE tenant = %s AND effective_on <= (now() AT TIME ZONE 'Asia/Dhaka')::date"
         " ORDER BY effective_on DESC, version DESC LIMIT 1",
         (tenant,),
@@ -649,7 +668,7 @@ def _load_facts(conn: Any, event: Mapping[str, Any], *, gap_before: bool) -> rul
     # this is not customer data, so no query needs to cross the row-level scope for it.
     brand_names = dict(intents.BRAND_NAMES)
     now = conn.execute("SELECT now() AS now").fetchone()["now"]
-    return rules.Facts(
+    facts = rules.Facts(
         tenant=tenant,
         customer=customer,
         brand_names=brand_names,
@@ -661,6 +680,7 @@ def _load_facts(conn: Any, event: Mapping[str, Any], *, gap_before: bool) -> rul
         refunded=frozenset(refunded),
         delivery_flags=frozenset({GAP_BEFORE} if gap_before else ()),
     )
+    return facts, policy["text"]
 
 
 def _load_decision(conn: Any, tenant: str, customer: str, decision_id: int) -> Decision:

@@ -93,6 +93,10 @@ class Facts:
     open_refunds: Mapping[str, str] = field(default_factory=dict)  # order ID -> state
     refunded: frozenset[str] = frozenset()  # order IDs already refunded
     delivery_flags: frozenset[str] = frozenset()  # such as gap_before, set by the delivery step
+    # What the model read, once one has answered (app/ai/assist.py). Empty before that.
+    read_language: str = ""
+    read_intent: str = ""
+    read_action: str = ""
     customer: str = ""  # the normalised sender this decision belongs to (audit check)
 
     @property
@@ -101,7 +105,7 @@ class Facts:
 
     @property
     def language(self) -> str:
-        return detect(self.text)
+        return self.read_language or detect(self.text)
 
 
 @dataclass(frozen=True)
@@ -129,8 +133,11 @@ class Proposal:
     order_id: str = ""
     action: Action | None = None
     details: Mapping[str, object] = field(default_factory=dict)
+    text: str = ""  # a checked reply the model worded; the templates are used without one
 
     def render(self, language: str, reference: int = 0) -> str:
+        if self.text:
+            return self.text
         # The order a reply is about is always available as {order_id}; a context value of
         # the same name (an order ID the customer named but does not own) takes precedence.
         context = {"order_id": self.order_id, **self.context}
@@ -220,6 +227,21 @@ def decide(facts: Facts) -> Proposal:
         return _status(facts, signals)
     if "negated_cancel" in signals:
         return _nothing_cancelled(facts, signals)
+
+    # 5. No words the rules know. If a model read an intent, that is decided the same way:
+    #    an action still needs a clear request in the customer's own words.
+    if facts.read_intent == "refund_request":
+        return _refund(facts, signals)
+    if facts.read_intent == "cancel_order":
+        return _cancel(facts, signals)
+    if facts.read_intent == "address_change":
+        return _address(facts, signals)
+    if facts.read_intent == "order_status":
+        return _status(facts, signals)
+    if facts.read_intent == "policy_question" and facts.read_action == "info":
+        return policy_answer(
+            _result(ANSWERED, "", intent="", order=None, templates=(), signals=signals)
+        )
     return hand_over(
         facts,
         ticket="cannot_decide",
@@ -244,7 +266,10 @@ def _cancel(facts: Facts, signals: frozenset[str]) -> Proposal:
         return _result(ANSWERED, "cancel.already_cancelled", templates=("cancel_already",), **base)
 
     unclear = _result(ASKED, "cancel.unclear", templates=("cancel_confirm",), **base)
-    clear = intents.asks_to_cancel(facts.text)
+    clear = intents.asks_to_cancel(facts.text) or (
+        # "I don't need it any more, please cancel" holds a "don't". The model settles it.
+        facts.read_action == "cancel" and intents.words_a_cancel_request(facts.text)
+    )
 
     if facts.tenant == "bytekart":
         if order.status in BEFORE_SHIPPING:
@@ -722,6 +747,18 @@ def hand_over(
     )
 
 
+def policy_answer(proposal: Proposal) -> Proposal:
+    """A question about a rule, which only a checked reply from the model can answer."""
+    return replace(
+        proposal,
+        outcome=ANSWERED,
+        reason="policy.answered",
+        intent="policy_question",
+        templates=("handover_generic",),
+        action=None,
+    )
+
+
 def _return_days(language: str) -> dict[str, object]:
     days = BYTEKART_RETURN_DAYS
     return {"days": days, "days_bn": templates.bangla_digits(str(days))}
@@ -749,6 +786,7 @@ def safe_handover(proposal: Proposal, problems: Sequence[str]) -> Proposal:
     """
     return replace(
         proposal,
+        text="",
         outcome=HANDED_OVER,
         reason="reply.rejected",
         action=Action(

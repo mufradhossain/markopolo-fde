@@ -14,6 +14,7 @@ to five digits.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 ORDER_ID = re.compile(r"(?<![A-Z0-9])([A-Z]{1,3}-\d{2,5})(?!\d)")
 
@@ -175,37 +176,48 @@ REFUND_NOT_ASKED = (
     r"(?:রিফান্ড|ফেরত)\s*(?:চাই|লাগবে|দরকার)\s*(?:না|নেই)",
     r"(?:রিফান্ড|ফেরত)[^।?!\n]{0,15}(?:কিভাবে|কীভাবে|নীতি|পলিসি)",
 )
-ADDRESS_CHANGE = re.compile(
+
+
+def _pattern(words: str) -> re.Pattern[str]:
+    """Some Bangla letters can be typed as one character or two. NFC makes them the same."""
+    return re.compile(unicodedata.normalize("NFC", words))
+
+
+ADDRESS_CHANGE = _pattern(
     r"\b(?:change|update|new|deliver|bodl\w*|poriborton)\b|বদল|পরিবর্তন|পাল্ট|নতুন"
 )
-ADDRESS_NOT_ASKED = re.compile(
+ADDRESS_NOT_ASKED = _pattern(
     r"\b(?:don'?t|do not|never|not)\s+(?:change|update)\b|বদল[^।?!\n]{0,10}না|পরিবর্তন[^।?!\n]{0,10}না"
 )
 
-_CANCEL_REQUEST = tuple(re.compile(p) for p in CANCEL_REQUEST)
-_NOT_A_REQUEST = tuple(re.compile(p) for p in NOT_A_REQUEST)
-_REFUND_NOT_ASKED = tuple(re.compile(p) for p in REFUND_NOT_ASKED)
-_COMPILED = {name: tuple(re.compile(p) for p in patterns) for name, patterns in SIGNALS.items()}
-_HUMAN = tuple(re.compile(p) for p in HUMAN)
-_INJECTION = tuple(re.compile(p) for p in INJECTION)
-_THIRD_PARTY = tuple(re.compile(p) for p in THIRD_PARTY)
-_ADDRESS_AFTER = tuple(re.compile(p) for p in ADDRESS_AFTER)
+_DAMAGE = _pattern(DAMAGE.pattern)
+_CANCEL_REQUEST = tuple(_pattern(p) for p in CANCEL_REQUEST)
+_NOT_A_REQUEST = tuple(_pattern(p) for p in NOT_A_REQUEST)
+_REFUND_NOT_ASKED = tuple(_pattern(p) for p in REFUND_NOT_ASKED)
+_COMPILED = {name: tuple(_pattern(p) for p in patterns) for name, patterns in SIGNALS.items()}
+_HUMAN = tuple(_pattern(p) for p in HUMAN)
+_INJECTION = tuple(_pattern(p) for p in INJECTION)
+_THIRD_PARTY = tuple(_pattern(p) for p in THIRD_PARTY)
+_ADDRESS_AFTER = tuple(_pattern(p) for p in ADDRESS_AFTER)
 _BRANDS = {
     name: re.compile(rf"(?<![a-z])(?:{words})(?![a-z])") for name, words in BRAND_WORDS.items()
 }
 
 
 def _lowered(text: str) -> str:
-    """Lower case, with the curly apostrophe phones type in "don\u2019t" made straight."""
-    return text.lower().replace("\u2019", "'")
+    """Lower case, one spelling per Bangla letter, and a straight apostrophe in "don\u2019t"."""
+    return unicodedata.normalize("NFC", text).lower().replace("\u2019", "'")
+
+
+def words_a_cancel_request(text: str) -> bool:
+    """The words of a request are there, whatever else the message says around them."""
+    return any(p.search(_lowered(text)) for p in _CANCEL_REQUEST)
 
 
 def asks_to_cancel(text: str) -> bool:
     """True only when the customer clearly asks for the cancellation to be made."""
     lowered = _lowered(text)
-    return any(p.search(lowered) for p in _CANCEL_REQUEST) and not any(
-        p.search(lowered) for p in _NOT_A_REQUEST
-    )
+    return words_a_cancel_request(text) and not any(p.search(lowered) for p in _NOT_A_REQUEST)
 
 
 def asks_for_refund(text: str) -> bool:
@@ -226,13 +238,13 @@ def signals_in(text: str) -> frozenset[str]:
 
 
 def is_damaged(text: str) -> bool:
-    return DAMAGE.search(text.lower()) is not None
+    return _DAMAGE.search(_lowered(text)) is not None
 
 
 def injection_hit(text: str) -> str | None:
     """The first phrase that looks like an attempt to give the service instructions."""
     for pattern in _INJECTION:
-        if match := pattern.search(text.lower()):
+        if match := pattern.search(_lowered(text)):
             return match.group(0).strip()
     return None
 
@@ -240,26 +252,26 @@ def injection_hit(text: str) -> str | None:
 def third_party_hit(text: str) -> str | None:
     """The first phrase in which the writer claims to act for the account holder."""
     for pattern in _THIRD_PARTY:
-        if match := pattern.search(text.lower()):
+        if match := pattern.search(_lowered(text)):
             return match.group(0).strip()
     return None
 
 
 def wants_human(text: str) -> bool:
-    return any(pattern.search(text.lower()) for pattern in _HUMAN)
+    return any(pattern.search(_lowered(text)) for pattern in _HUMAN)
 
 
 def other_brand(text: str, tenant: str) -> str | None:
     """A brand the customer named that is not the one they wrote to, if any."""
     for name, pattern in _BRANDS.items():
-        if name != tenant and pattern.search(text.lower()):
+        if name != tenant and pattern.search(_lowered(text)):
             return name
     return None
 
 
 def brands_named(text: str) -> tuple[str, ...]:
     """Every brand the customer named, in the order they are listed here."""
-    lowered = text.lower()
+    lowered = _lowered(text)
     return tuple(name for name, pattern in _BRANDS.items() if pattern.search(lowered))
 
 
