@@ -26,6 +26,7 @@ The rules, reply checks and refund code stay as they are at every stage.
 - **PostgreSQL is the queue.** The message and its place in line are saved together, so neither can be lost alone. Past about 500 messages a second I would move to a managed queue.
 - **One customer, one message at a time, in `seq` order.** A worker holds the conversation under a lease that expires if the worker dies. A missing message is waited for, but only for 3 seconds. *(Live today.)*
 - **Nobody waits for a stranger.** Customers are handled side by side, and each brand has a share of the workers, so one brand's sale day does not slow the others.
+- **Our copy of the orders may be old.** It is good enough for answering a question. Before changing an order we check the live one, and until then the customer is told "we have received your request". If the order feed stops for 30 minutes, changes go to a person.
 - **Nothing happens twice.** Event IDs are unique per brand. Replies wait in an outbox until the channel accepts them. Refunds have their own workers and one key per order. A message that fails three times goes to a person.
 
 ## Model choice and monthly cost
@@ -46,7 +47,7 @@ One page per brand shows reply time (goal: 95% within 10 seconds), cost per mess
 
 - a refund is unsettled after 10 minutes, or the nightly comparison with the provider disagrees;
 - a reply was stopped because it named another customer's order;
-- the oldest waiting message is over a minute old, or a brand passes its daily budget.
+- the oldest waiting message is over a minute old, an order feed has stopped, or a brand passes its daily budget.
 
 ## Rollback
 
