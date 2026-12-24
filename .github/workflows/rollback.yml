@@ -1,0 +1,39 @@
+name: Rollback
+
+# Puts an older commit of main back on the live server, by hand: Actions, Rollback, Run
+# workflow, or `gh workflow run rollback.yml -f sha=<commit>`.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to run (40 characters, on main)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Rollback
+    runs-on: ubuntu-latest
+    concurrency:
+      group: live
+      cancel-in-progress: false
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Put the commit back
+        env:
+          SHA: ${{ inputs.sha }}
+          FDE_SERVER: ${{ secrets.FDE_SERVER }}
+          FDE_URL: https://fde.mufrad.me
+          FDE_KEY: ${{ secrets.FDE_DEPLOY_KEY }}
+          FDE_KNOWN_HOSTS: ${{ secrets.FDE_KNOWN_HOSTS }}
+          FDE_SSH_KEY: /tmp/deploy_key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$FDE_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077 && printf '%s\n' "$FDE_KEY" > "$FDE_SSH_KEY")
+          sh scripts/deploy.sh "$SHA"

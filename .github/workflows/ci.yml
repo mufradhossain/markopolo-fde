@@ -98,3 +98,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build
         run: docker build --target runtime --tag markopolo-fde:ci .
+
+  # Only on main, and only after everything above. The script puts the previous commit back
+  # when the new one does not work on the live server.
+  deploy:
+    name: Deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [test, eval, infra, build]
+    concurrency:
+      group: live
+      cancel-in-progress: false
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Deploy
+        env:
+          FDE_SERVER: ${{ secrets.FDE_SERVER }}
+          FDE_URL: https://fde.mufrad.me
+          FDE_KEY: ${{ secrets.FDE_DEPLOY_KEY }}
+          FDE_KNOWN_HOSTS: ${{ secrets.FDE_KNOWN_HOSTS }}
+          FDE_SSH_KEY: /tmp/deploy_key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$FDE_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077 && printf '%s\n' "$FDE_KEY" > "$FDE_SSH_KEY")
+          sh scripts/deploy.sh "$GITHUB_SHA"
