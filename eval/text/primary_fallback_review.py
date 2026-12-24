@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build one offline review page with the primary Gemini model beside the Muse fallback.
 
-By default it reads reports/text-gemini-v2.json and reports/text-muse-v2.json (prompt v2,
-no API calls) and writes reports/text-v2-primary-fallback-review.html: one case per
+By default it reads reports/text-gemini-v4.json and reports/text-muse-v4.json (prompt v4,
+no API calls) and writes reports/text-v4-primary-fallback-review.html: one case per
 section with two cards. Pass --primary-json/--fallback-json/--out to build other pairs.
+For one model before and after a prompt change, use tone_review.py.
 """
 
 from __future__ import annotations
@@ -22,13 +23,13 @@ if str(HERE) not in sys.path:
 
 import run as shared  # noqa: E402
 
-DEFAULT_PRIMARY = REPORTS / "text-gemini-v2.json"
-DEFAULT_FALLBACK = REPORTS / "text-muse-v2.json"
-DEFAULT_OUT = REPORTS / "text-v2-primary-fallback-review.html"
+DEFAULT_PRIMARY = REPORTS / "text-gemini-v4.json"
+DEFAULT_FALLBACK = REPORTS / "text-muse-v4.json"
+DEFAULT_OUT = REPORTS / "text-v4-primary-fallback-review.html"
 FALLBACK_KEY = "muse"
 MODEL_ORDER = ("gemini", "muse")
-DEFAULT_PRIMARY_LABEL = "Gemini Helium (primary, prompt v2)"
-DEFAULT_FALLBACK_LABEL = "Muse Ember 1.1 (fallback, prompt v2)"
+DEFAULT_PRIMARY_LABEL = "Gemini Helium (primary, prompt v4)"
+DEFAULT_FALLBACK_LABEL = "Muse Ember 1.1 (fallback, prompt v4)"
 MODEL_IDS = {"gemini": "gemini-4-helium", "muse": "meta/muse-ember-1.1"}
 
 

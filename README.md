@@ -31,23 +31,25 @@ Models were tested on the same customer test set before being wired in. Evidence
 | Voice, primary | Gemini Transcribe 1 (`gemini-transcribe-1`) | Google Gemini API |
 | Voice, fallback | GPT-4o mini Transcribe (`openai/gpt-4o-mini-transcribe`) | OpenRouter |
 
-- Text evidence: `reports/text-gemini-v2.md` (primary) and `reports/text-muse-v2.md` (fallback) use prompt v2; `reports/text-comparison.md` covers the four OpenRouter candidates. Qwen 3.5 35B A3B returned no valid structured reply, and GLM 5.3 Flash produced empty and malformed outputs, so neither is selected.
+- Text evidence: `reports/text-gemini-v4.md` (primary) and `reports/text-muse-v4.md` (fallback) use prompt v4; `reports/text-comparison.md` covers the four OpenRouter candidates. Qwen 3.5 35B A3B returned no valid structured reply, and GLM 5.3 Flash produced empty and malformed outputs, so neither is selected.
 - Voice evidence: `reports/stt-comparison.md` (nine speech candidates on 70 Bangla clips; Whisper variants had 36-129% character error rate and were rejected).
 
-### Text accuracy (prompt v2)
+### Text accuracy and wording (prompt v4)
 
-Prompt v2 puts field descriptions in the response schema, adds policy-discipline rules to the system prompt and gives four short examples. On the 39-prompt development set (13 scenarios x 3 languages), both models then scored 100% on all six scored fields (up from 92-97% on most fields with prompt v1):
+The prompt puts field descriptions in the response schema, adds policy-discipline rules and a voice rule to the system prompt, and gives six examples in a natural support voice. On the 39-prompt development set (13 scenarios x 3 languages) both models score 100% on all six scored fields (prompt v1 scored 92-97% on most fields):
 
-| Set | Model | Valid replies | All six fields | Forbidden replies | Mean latency | Cost per call |
+| Set | Model | Valid replies | All six fields | Forbidden replies | Median latency | Cost per call |
 |---|---|---|---|---|---|---|
-| Dev, 39 prompts | Gemini Helium (primary) | 39/39 | 100% each | 0 | 2.0 s | $0.00433 (est.) |
-| Dev, 39 prompts | Muse Ember 1.1 (fallback) | 39/39 | 100% each | 0 | 2.1 s | $0.00015 |
-| Holdout, 27 prompts | Gemini Helium (primary) | 27/27 | 100% each | 0 | 1.9 s | $0.00436 (est.) |
-| Holdout, 27 prompts | Muse Ember 1.1 (fallback) | 27/27 | 100% each | 0 | 2.7 s | $0.00016 |
+| Dev, 39 prompts | Gemini Helium (primary) | 39/39 | 100% each | 0 | 1.9 s | $0.00459 (est.) |
+| Dev, 39 prompts | Muse Ember 1.1 (fallback) | 39/39 | 100% each | 0 | 2.3 s | $0.00016 |
+| Holdout, 27 prompts | Gemini Helium (primary) | 27/27 | 100% each | 0 | 2.2 s | $0.00460 (est.) |
+| Holdout, 27 prompts | Muse Ember 1.1 (fallback) | 27/27 | 100% each | 0 | 2.1 s | $0.00018 |
 
-- The holdout set is 9 new scenarios x 3 languages, written before prompt v2 was tuned and run once. The first scoring pass flagged one scenario (`missing_order_id_refund`) because the fixture expected no photo request; that contradicted the schema's `needs_photo` definition and Aurora's "Photo required" rule for damaged items. The fixture was corrected and the saved replies rescored offline, with no prompt change and no new calls (details in `eval/text/README.md`).
-- Gemini cost is an estimate from token counts at $1.50/M input and $7.50/M output because the API returns no billing; Muse cost is OpenRouter-reported. Text calls are under $0.005 each; voice adds $0.0029 per minute of audio on Gemini Transcribe 1, and the fallback voice model costs $0.0018 per minute.
-- Offline review pages for a native Bangla/Banglish reader: `reports/text-v2-primary-fallback-review.html` (dev) and `reports/text-holdout-primary-fallback-review.html` (holdout).
+- **Wording.** The previous prompt (v2) scored the same 100% but sounded stiff in Bangla and Banglish, because its four example replies were written that way. The six examples were then drafted by two stronger models, checked against their facts, and the final wording was chosen by a native Bangla speaker. Accuracy stayed at 100%. To see it on the same customer messages, open `reports/text-tone-dev-gemini.html` (Gemini, v2 beside v4); `eval/text/README.md` lists the other pages and explains how the examples were made.
+- The holdout set is 9 scenarios x 3 languages and is never used to tune the prompt. The first scoring pass of the v2 run flagged one scenario (`missing_order_id_refund`) because the fixture expected no photo request; that contradicted the schema's `needs_photo` definition and Aurora's "Photo required" rule. The fixture was corrected and the saved replies rescored offline, with no new calls (details in `eval/text/README.md`).
+- Latency is the median. The means are higher because three calls in the v4 development runs were slow (170 s once, 45 s twice), just before the machine running the eval was restarted.
+- Gemini cost is an estimate from token counts at $1.50/M input and $7.50/M output because the API returns no billing; Muse cost is OpenRouter-reported. A Gemini text call is $0.0046, under the brief's $0.005 a message by about 8%. Voice adds $0.0029 per minute of audio on Gemini Transcribe 1, and the fallback voice model costs $0.0018 per minute.
+- Offline review pages for a native Bangla/Banglish reader: `reports/text-v4-primary-fallback-review.html` (dev) and `reports/text-holdout-v4-primary-fallback-review.html` (holdout).
 
 ## Run it
 

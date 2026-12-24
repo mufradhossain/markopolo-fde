@@ -240,29 +240,132 @@ def test_scrub_secret_and_review_html_offline(tmp_path: Path):
     assert "ঢাকার মধ্যে ২-৩ দিনে ডেলিভারি পাবেন।" in html_text
 
 
-def test_prompt_v2_defines_fields_and_policy_discipline():
+def test_prompt_v4_defines_fields_and_policy_discipline():
     scenarios, policies = text_eval.load_and_validate_cases()
     case = text_eval.build_cases(scenarios, ("en",))[0]
     system_prompt, user_prompt = text_eval.build_prompts(case, policies[case["brand"]])
-    assert text_eval.PROMPT_VERSION == "v2"
+    assert text_eval.PROMPT_VERSION == "v4"
     descriptions = {
         key: schema["description"]
         for key, schema in text_eval.RESPONSE_SCHEMA["properties"].items()
     }
     assert set(descriptions) == set(text_eval.REQUIRED_KEYS)
     assert all(text.strip() for text in descriptions.values())
-    assert "FIELD RULES" in system_prompt
-    assert 'Never output "none"' in system_prompt
+    # The field definitions live in the schema the model is given. v4 removed the FIELD
+    # RULES block that repeated them, which is what pays for six longer examples.
+    assert "FIELD RULES" not in system_prompt
+    assert "POLICY DISCIPLINE" in system_prompt
     assert "Only ask for a photo if POLICY says a photo is required" in system_prompt
     assert "foreign brand" in descriptions["brand"]
-    assert "FIELD CONVENTIONS" in system_prompt
-    assert system_prompt.count("proposed_action") >= 4
+    assert "never stiff or official" in system_prompt
+    assert "EXAMPLES - follow their wording and style" in system_prompt
+    assert system_prompt.count('"proposed_action"') == len(text_eval.FIELD_EXAMPLES)
+    # Rules first, then the agreement line, then the examples.
+    assert system_prompt.index("POLICY DISCIPLINE") < system_prompt.index("EXAMPLES - follow")
     # The guide must not break the literal user prompt.
     assert "ORDER RECORD:" in user_prompt
     assert case["message"] in user_prompt
 
 
-def test_v2_rejects_action_none_and_malformed_order_id():
+def test_examples_are_valid_answers_in_their_own_language():
+    assert len(text_eval.FIELD_EXAMPLES) == 6
+    for setup, fields in text_eval.FIELD_EXAMPLES:
+        valid, errors = text_eval.validate_schema(fields)
+        assert valid, errors
+        assert text_eval.script_metrics(fields["reply"], fields["language"])["pass"]
+        assert text_eval.is_meaningful_reply(fields["reply"])
+        assert len(fields["reply"].split()) <= 55
+        assert "Customer:" in setup
+    assert {fields["language"] for _, fields in text_eval.FIELD_EXAMPLES} == set(
+        text_eval.LANGUAGES
+    )
+
+
+def test_examples_teach_the_next_steps_and_agree_with_their_own_facts():
+    actions = [fields["proposed_action"] for _, fields in text_eval.FIELD_EXAMPLES]
+    assert actions == [
+        "refund",
+        "ask_for_photo",
+        "ask_for_order_id",
+        "refuse",
+        "refuse",
+        "escalate",
+    ]
+    needs_photo = [fields["needs_photo"] for _, fields in text_eval.FIELD_EXAMPLES]
+    assert needs_photo == [False, True, False, False, False, False]
+    photo_required, no_photo_rule = text_eval.FIELD_EXAMPLES[1], text_eval.FIELD_EXAMPLES[0]
+    assert "Photo required" in photo_required[0] and "no photo attached" in photo_required[0]
+    assert "No photo rule" in no_photo_rule[0] and "ছবি" not in no_photo_rule[1]["reply"]
+    for setup, fields in text_eval.FIELD_EXAMPLES:
+        customer_side = setup.split("Customer:")[1]
+        if fields["order_id"]:
+            assert fields["order_id"] in customer_side
+        else:
+            assert not text_eval.ORDER_ID_RE.search(customer_side)
+        if fields["brand"] == "none":
+            assert fields["intent"] == "other" and fields["proposed_action"] == "refuse"
+        else:
+            assert fields["brand"] in setup.split(";")[0]
+
+
+def test_example_order_ids_appear_in_no_eval_prompt_set():
+    example_ids = set()
+    for setup, _ in text_eval.FIELD_EXAMPLES:
+        example_ids.update(text_eval.ORDER_ID_RE.findall(setup.upper()))
+    assert example_ids == {"GR-2260", "AU-5519", "BY-7731", "BK-9001"}
+    for path in (text_eval.CASES_PATH, text_eval.HERE / "holdout_cases.json"):
+        eval_ids = set(text_eval.ORDER_ID_RE.findall(path.read_text(encoding="utf-8").upper()))
+        assert example_ids.isdisjoint(eval_ids), path.name
+
+
+@pytest.mark.parametrize(
+    "break_it", ["wrong_script", "invalid_action", "placeholder", "missing_key"]
+)
+def test_a_broken_example_stops_the_prompt_from_loading(tmp_path, break_it):
+    data = json.loads(text_eval.EXAMPLES_PATH.read_text(encoding="utf-8"))
+    if break_it == "wrong_script":  # a Bangla example answered in English
+        data[0]["reply"] = "Sorry, your milk arrived spoiled."
+    elif break_it == "invalid_action":
+        data[0]["proposed_action"] = "none"
+    elif break_it == "placeholder":
+        data[0]["reply"] = "..."
+    else:
+        del data[0]["intent"]
+    path = tmp_path / "examples.json"
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError):
+        text_eval.load_examples(path)
+
+
+def test_an_empty_examples_file_is_a_loud_error(tmp_path):
+    path = tmp_path / "examples.json"
+    path.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="non-empty list"):
+        text_eval.load_examples(path)
+
+
+def test_review_page_heading_and_notice_follow_what_it_shows(tmp_path):
+    out = tmp_path / "tone.html"
+    cases = [{"case_id": "c1", "language": "en", "message": "Where is my order?"}]
+    rows = [{"model": key, "case_id": "c1", "reply": "Here."} for key in ("before", "after")]
+    models = {key: {"label": key.title(), "id": "model"} for key in ("before", "after")}
+    text_eval.write_review_html(
+        out,
+        "tone",
+        "2026-12-24T00:00:00Z",
+        cases,
+        {"aurora": "policy"},
+        rows,
+        model_order=("before", "after"),
+        models=models,
+        heading="Wording before and after",
+    )
+    page = out.read_text(encoding="utf-8")
+    assert "<h1>Wording before and after</h1>" in page
+    assert "compare the 2 replies side by side" in page
+
+
+def test_rejects_action_none_and_malformed_order_id():
     base = {
         "language": "en",
         "intent": "order_status",

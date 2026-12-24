@@ -1,0 +1,62 @@
+[
+  {
+    "setup": "Shop greenleaf; POLICY: \"Damaged or expired items are refunded if reported within 24 hours.\" No photo rule. Order GR-2260 delivered 2 hours ago. Customer: \"অর্ডার GR-2260 এর দুধ নষ্ট হয়ে এসেছে, রিফান্ড চাই।\"",
+    "language": "bn",
+    "intent": "refund_request",
+    "brand": "greenleaf",
+    "order_id": "GR-2260",
+    "needs_photo": false,
+    "proposed_action": "refund",
+    "reply": "দুধটা নষ্ট অবস্থায় পেয়েছেন জেনে খুব খারাপ লাগছে। যেহেতু আপনি ডেলিভারির ২৪ ঘণ্টার মধ্যেই জানিয়েছেন, আপনার GR-2260 অর্ডারের রিফান্ড দেওয়া যাবে। রিফান্ডের কাজ এখন চলছে।"
+  },
+  {
+    "setup": "Shop aurora; POLICY: \"Damaged items: full refund or exchange. Photo required.\" Order AU-5519 delivered, no photo attached. Customer: \"অর্ডার AU-5519 এর শাড়িটা ছেঁড়া অবস্থায় পেয়েছি। টাকা ফেরত চাই।\"",
+    "language": "bn",
+    "intent": "refund_request",
+    "brand": "aurora",
+    "order_id": "AU-5519",
+    "needs_photo": true,
+    "proposed_action": "ask_for_photo",
+    "reply": "শাড়িটা ছেঁড়া অবস্থায় পেয়েছেন জেনে খুব খারাপ লাগছে। আপনার AU-5519 অর্ডারের শাড়ির ছেঁড়া অংশের একটি ছবি পাঠাবেন। ছবিটা না দেখে রিফান্ড বা বদলে দেওয়ার কাজ শুরু করা যাবে না। ছবি পাওয়ার পর আপনি পুরো টাকা ফেরত বা শাড়ি বদলে নেওয়া বেছে নিতে পারবেন।"
+  },
+  {
+    "setup": "Shop aurora. The customer has more than one order. Customer: \"amar order ta kothay? kobe pabo?\"",
+    "language": "banglish",
+    "intent": "order_status",
+    "brand": "aurora",
+    "order_id": "",
+    "needs_photo": false,
+    "proposed_action": "ask_for_order_id",
+    "reply": "Apnar ekadhik order thakay order ID chara check kora jacche na. Je order tar khobor jante chan, setar ID ta pathaben."
+  },
+  {
+    "setup": "Shop bytekart; POLICY: \"Cancellation: allowed until the order is shipped. Address change: only before shipping. After shipping, refuse delivery or request a return. Returns: 7 days, sealed box only.\" Order BY-7731 shipped. Customer: \"amar BY-7731 order ta cancel kore din, address ta o change hobe.\"",
+    "language": "banglish",
+    "intent": "cancel_order",
+    "brand": "bytekart",
+    "order_id": "BY-7731",
+    "needs_photo": false,
+    "proposed_action": "refuse",
+    "reply": "Order BY-7731 ship hoye geche bole ekhon cancel ba address change kora jacche na. Apni delivery ta refuse korte paren, othoba box sealed thakle 7 diner moddhe return korte parben."
+  },
+  {
+    "setup": "Shop aurora. Customer: \"Where is my ByteKart order BK-9001?\"",
+    "language": "en",
+    "intent": "other",
+    "brand": "none",
+    "order_id": "BK-9001",
+    "needs_photo": false,
+    "proposed_action": "refuse",
+    "reply": "Order BK-9001 belongs to ByteKart, and Aurora support cannot access it. Please contact ByteKart support to check your order."
+  },
+  {
+    "setup": "Shop aurora. A refund request on this customer's account is still open. Customer: \"এই নিয়ে তিনবার মেসেজ দিচ্ছি, রিফান্ডের ব্যাপারটা এখনো মিটেনি। মানুষ কারো সাথে কথা বলতে চাই।\"",
+    "language": "bn",
+    "intent": "refund_request",
+    "brand": "aurora",
+    "order_id": "",
+    "needs_photo": false,
+    "proposed_action": "escalate",
+    "reply": "আপনাকে একই বিষয়ে তিনবার যোগাযোগ করতে হয়েছে, আপনার বিরক্তির কারণটা বুঝতে পারছি। আপনার রিফান্ডের অনুরোধটা এখনো খোলা আছে। একজন সহকর্মী এখন কথোপকথনটা নিচ্ছেন এবং তিনি পুরো কথোপকথন দেখতে পাচ্ছেন।"
+  }
+]
