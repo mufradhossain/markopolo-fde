@@ -55,7 +55,8 @@ def numbers(conn: Any, tenant: str, period: str) -> dict[str, Any]:
         f"SELECT count(*) AS messages, coalesce(sum({COST}), 0)::float AS cost_usd,"
         " percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) AS median_ms,"
         " percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95_ms,"
-        " count(*) FILTER (WHERE outcome = 'handover') AS handovers"
+        " count(*) FILTER (WHERE EXISTS (SELECT 1 FROM actions a"
+        " WHERE a.decision_id = decisions.decision_id AND a.kind = 'handover')) AS handovers"
         f" FROM decisions WHERE tenant = %(tenant)s AND {MESSAGE} AND decided_at > {since}",
         p,
     ).fetchone()

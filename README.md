@@ -27,6 +27,8 @@ python scripts/demo.py              # a guided tour that ends with killing the s
 
 Then open http://127.0.0.1:8765/approvals and sign in as `approver@example.invalid` with the `APPROVER_SEED_PASSWORD` from `.env`. There is also one approver for each brand: `aurora.approver@example.invalid`, and so on.
 
+![The approvals page: refunds with the customer's photo and the AI's opinion, and conversations for a person](docs/approvals-page.jpg)
+
 **To kill it yourself in the middle of a refund:** approve one, run `docker compose kill app`, then `docker compose start app`. The history at `/audit?order=ORD-2001` shows every call to the payment provider.
 
 ## What to read
@@ -115,7 +117,7 @@ A push to `main` is deployed by GitHub Actions once lint, tests, both free evalu
 
 | Path | What is there |
 |---|---|
-| `app/api/` | The webhook and the pages for staff |
+| `app/api/` | The webhook and the pages for staff; `words.py` turns every internal code into a sentence |
 | `app/core/events.py` | One message from arrival to reply: order, leases, the single transaction |
 | `app/core/rules.py`, `policy.py`, `intents.py` | What code decides, read from the policy and the customer's words |
 | `app/core/payouts.py`, `approvals.py` | Who may approve, and paying exactly once |
