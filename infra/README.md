@@ -51,3 +51,9 @@ This removes the server, firewall, SSH key, origin certificate and the `fde` DNS
 `infra/terraform.tfstate` is local and gitignored. It holds the origin certificate's private key, so treat it as a secret and keep a private copy somewhere other than this machine.
 
 If it is lost, Terraform no longer knows the resources. They can still be removed by hand: delete the server, the firewall and the SSH key in the Hetzner Cloud console, and delete the `fde` DNS record and the origin certificate in Cloudflare.
+
+## GitHub's deploy key
+
+GitHub deploys with its own key, which can run one command on the server and nothing else: `deploy/server-entry.sh`, copied to `~/bin/fde-deploy`. That command prints the running commit or deploys a commit that is on `main`. The key has no shell, no port forwarding and no file access.
+
+The key is in `~/.ssh/authorized_keys` of the `deploy` user as `restrict,command="/home/deploy/bin/fde-deploy" ssh-ed25519 ...`. The private half is only in the repository secret `FDE_DEPLOY_KEY`. `FDE_SERVER` and `FDE_KNOWN_HOSTS` are secrets too, so the address behind Cloudflare stays out of the logs. To take the access away, delete that line on the server.
