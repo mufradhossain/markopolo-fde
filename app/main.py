@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from anyio import to_thread
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app import __version__
 from app.ai.budget import budget
@@ -20,6 +20,7 @@ from app.db import Database, seed
 
 log = logging.getLogger(__name__)
 REQUEST_THREADS = 100
+MAX_BODY_BYTES = 8 * 1024 * 1024  # a 5 MB photo as base64, and the message around it
 
 
 @asynccontextmanager
@@ -40,7 +41,8 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.login_throttle = LoginThrottle()
     with db.staff(names) as conn:
         spent = conn.execute(
-            "SELECT coalesce(sum((details->'ai'->>'cost_usd')::numeric), 0) AS usd FROM decisions"
+            "SELECT coalesce(sum(coalesce((details->'ai'->>'cost_usd')::numeric, 0)"
+            " + coalesce((details->'photo'->>'cost_usd')::numeric, 0)), 0) AS usd FROM decisions"
             " WHERE (decided_at AT TIME ZONE 'Asia/Dhaka')::date ="
             " (now() AT TIME ZONE 'Asia/Dhaka')::date"
         ).fetchone()["usd"]
@@ -85,6 +87,14 @@ def create_app() -> FastAPI:
     application.include_router(webhook.router)
     application.include_router(approver.router)
     application.include_router(staff.router)
+
+    @application.middleware("http")
+    async def refuse_huge_bodies(request: Request, call_next):
+        # Caddy holds the same limit for a body that does not say how long it is.
+        length = request.headers.get("content-length", "0")
+        if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+            return JSONResponse({"detail": "The message is too large."}, status_code=413)
+        return await call_next(request)
 
     @application.exception_handler(staff.NotSignedIn)
     def to_sign_in(request: Request, error: staff.NotSignedIn) -> RedirectResponse:

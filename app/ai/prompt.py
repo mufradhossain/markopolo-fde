@@ -179,14 +179,20 @@ PROMPT_GUIDE = (
 )
 
 
-def build(brand: str, policy: str, order_record: Any, message: str) -> tuple[str, str]:
+def build(
+    brand: str, policy: str, order_record: Any, message: str, *, photo: bool = False
+) -> tuple[str, str]:
     """The system and user prompt of one message."""
     record = "none"
     if order_record is not None:
         record = json.dumps(order_record, ensure_ascii=False, indent=2)
     system = SYSTEM_PROMPT.format(brand=brand) + PROMPT_GUIDE + OUTPUT_RULE
     return system, USER_PROMPT_TEMPLATE.format(
-        brand=brand, policy=policy, order_record=record, photo_attached="no", message=message
+        brand=brand,
+        policy=policy,
+        order_record=record,
+        photo_attached="yes" if photo else "no",
+        message=message,
     )
 
 

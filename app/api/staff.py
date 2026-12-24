@@ -13,11 +13,11 @@ import json
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, Field
 
-from app.api.approver import _approver, _mask_phone, _page
+from app.api.approver import _approver, _mask_phone, _page, photo_block
 from app.core import approvals, policy
 
 router = APIRouter(tags=["staff"])
@@ -52,7 +52,8 @@ def list_refunds(request: Request, who: dict = Depends(signed_in)) -> list[dict]
     with request.app.state.db.staff(who["tenants"]) as conn:
         rows = conn.execute(
             "SELECT request_id, tenant, customer, order_id, amount_bdt, state, reason,"
-            " decided_name, decided_at, provider_refund_id, created_at FROM refund_requests"
+            " decided_name, decided_at, provider_refund_id, created_at, photo_id, photo_check"
+            " FROM refund_requests"
             " ORDER BY request_id DESC LIMIT 200"
         ).fetchall()
     return [{**row, "customer": _mask_phone(row["customer"])} for row in rows]
@@ -109,6 +110,26 @@ def resolve(handover_id: int, request: Request, who: dict = Depends(signed_in)) 
             (who["name"], handover_id),
         )
     return RedirectResponse("/approvals", status_code=303)
+
+
+@router.get("/photos/{attachment_id}", include_in_schema=False)
+def photo(attachment_id: int, request: Request, who: dict = Depends(signed_in)) -> Response:
+    with request.app.state.db.staff(who["tenants"]) as conn:
+        row = conn.execute(
+            "SELECT mime, bytes FROM attachments WHERE attachment_id = %s AND kind = 'image'",
+            (attachment_id,),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(404, "There is no such photo at your brands.")
+    return Response(
+        bytes(row["bytes"]),
+        media_type=row["mime"],
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # ------------------------------------------------------------------------ audit
@@ -178,7 +199,7 @@ def audit_page(
             f"<div>Decided by {e(r['decided_name'] or 'nobody yet')}"
             f" {e(_time(r['decided_at']))} {e(r['decision_note'])}</div>"
             f"<div>Provider refund: {e(r['provider_refund_id'] or 'none')}</div>"
-            f"<ul>{calls}</ul></div>"
+            f"{photo_block(r)}<ul>{calls}</ul></div>"
         )
     for d in trail["decisions"]:
         detail = json.dumps(

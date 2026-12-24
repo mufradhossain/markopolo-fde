@@ -143,6 +143,26 @@
       "banglish": "{order_id} order er refund request ta agei open ache, ekjon colleague er approval er jonno wait korche. Apnar kichu korar dorkar nai, amra ekhane reply dibo.",
       "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধটি আগে থেকেই খোলা আছে এবং একজন সহকর্মীর অনুমোদনের জন্য অপেক্ষা করছে। আপনার কিছু করার দরকার নেই, আমরা এখানে উত্তর দেব।"
     },
+    "refund_with_photo": {
+      "en": "We're sorry the {item} arrived damaged, and thank you for the photo. I've opened a refund request for order {order_id} ({amount}). A colleague will look at the photo and decide.",
+      "banglish": "{item} ta nosto abosthay peyechen jene kharap laglo, chobir jonno dhonnobad. {order_id} order er refund request khola hoyeche ({amount}). Ekjon colleague chobi ta dekhe decision diben.",
+      "bn": "{item}টি নষ্ট অবস্থায় পেয়েছেন জেনে খারাপ লাগছে, ছবির জন্য ধন্যবাদ। {order_id} অর্ডারের রিফান্ডের অনুরোধ খোলা হয়েছে ({amount_bn})। একজন সহকর্মী ছবিটি দেখে সিদ্ধান্ত জানাবেন।"
+    },
+    "photo_received": {
+      "en": "Thank you, we have the photo for order {order_id}. A colleague will look at it and decide, and you don't need to do anything for now.",
+      "banglish": "Dhonnobad, {order_id} order er chobi ta peyechi. Ekjon colleague dekhe decision diben, apnar ekhon kichu korar dorkar nai.",
+      "bn": "ধন্যবাদ, {order_id} অর্ডারের ছবিটি পেয়েছি। একজন সহকর্মী দেখে সিদ্ধান্ত জানাবেন, আপনার এখন কিছু করার দরকার নেই।"
+    },
+    "photo_unclear": {
+      "en": "Thank you for the photo, but we can't see the damage clearly in it. Please send one more for order {order_id}, close up and in good light.",
+      "banglish": "Chobir jonno dhonnobad, kintu chobite khoti ta porishkar dekha jacche na. {order_id} order er jonno kache theke, bhalo aloy arekta chobi pathaben.",
+      "bn": "ছবির জন্য ধন্যবাদ, কিন্তু ছবিতে ক্ষতিটা পরিষ্কার দেখা যাচ্ছে না। {order_id} অর্ডারের জন্য কাছ থেকে, ভালো আলোতে আরেকটি ছবি পাঠান।"
+    },
+    "photo_which_order": {
+      "en": "Thank you for the photo. Which order is it for, and what is wrong with the item?",
+      "banglish": "Chobir jonno dhonnobad. Eta kon order er, ar item e ki shomossha?",
+      "bn": "ছবির জন্য ধন্যবাদ। এটি কোন অর্ডারের, আর পণ্যে কী সমস্যা?"
+    },
     "refund_pending_approval": {
       "en": "I've opened a refund request for order {order_id}. A colleague will check it and decide, and you don't need to do anything for now.",
       "banglish": "{order_id} order er jonno refund request khola hoyeche. Ekjon colleague dekhe decision diben, apnar ekhon kichu korar dorkar nai.",

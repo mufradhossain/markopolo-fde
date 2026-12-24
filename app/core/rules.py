@@ -10,7 +10,7 @@ Four kinds of outcome, and every message gets exactly one:
 - asked: the customer is asked for the one thing that is missing, such as an order ID.
 - acted: one action that the brand's policy lets code take, with the order in a state the
   policy names: a cancellation before shipping, an address change before shipping, a
-  refund request opened and waiting for a photo.
+  refund request opened and waiting for a photo or a person.
 - handover: everything the policy is silent about, everything the data cannot decide (a
   return window needs a delivery date, and the export has none), and every order the
   cleaning flagged. Aurora says nothing about cancellations, so nobody cancels an Aurora
@@ -70,6 +70,24 @@ class Policy:
 
 
 @dataclass(frozen=True)
+class OpenRequest:
+    """An open refund request, as far as a photo for it matters."""
+
+    request_id: int
+    state: str
+    photo_tries: int = 0
+
+
+@dataclass(frozen=True)
+class Photo:
+    """The photo that came with this message, and the opinion on it once there is one."""
+
+    attachment_id: int
+    opinion: Mapping[str, object] = field(default_factory=dict)
+    good_enough: bool = True  # False: the customer may be asked for a better one
+
+
+@dataclass(frozen=True)
 class Facts:
     """Everything a decision may be based on. It is all this customer's, at this brand."""
 
@@ -80,7 +98,9 @@ class Facts:
     orders: tuple[Order, ...]
     policy: Policy
     open_refunds: Mapping[str, str] = field(default_factory=dict)  # order ID -> state
+    requests: Mapping[str, OpenRequest] = field(default_factory=dict)  # order ID -> request
     refunded: frozenset[str] = frozenset()  # order IDs already refunded
+    photo: Photo | None = None
     delivery_flags: frozenset[str] = frozenset()  # such as gap_before, set by the delivery step
     # What the model read, once one has answered (app/ai/assist.py). Empty before that.
     read_language: str = ""
@@ -193,7 +213,23 @@ def decide(facts: Facts) -> Proposal:
     if intents.wants_human(text):
         return _person_asked(facts, signals)
 
-    # 4. What is wanted. Two different actions in one message are not guessed apart.
+    # 4. A photo, unless the words with it ask for something else.
+    if facts.photo and not signals & {"cancel", "address"}:
+        if (found := _photo_for_request(facts, signals)) is not None:
+            return found
+        if intents.is_damaged(text) or "refund" in signals:
+            return _refund(facts, signals)
+        if not signals:
+            return _result(
+                ASKED,
+                "photo.which_order",
+                intent="refund_request",
+                order=None,
+                templates=("photo_which_order",),
+                signals=signals,
+            )
+
+    # 5. What is wanted. Two different actions in one message are not guessed apart.
     wanted = [name for name in ("refund", "cancel", "address") if name in signals]
     if "return" in signals and "days" not in signals and "refund" not in wanted:
         wanted.append("refund")  # "I want to return it" starts the refund path
@@ -221,7 +257,7 @@ def decide(facts: Facts) -> Proposal:
     if "negated_cancel" in signals:
         return _nothing_cancelled(facts, signals)
 
-    # 5. No words the rules know. If a model read an intent, that is decided the same way:
+    # 6. No words the rules know. If a model read an intent, that is decided the same way:
     #    an action still needs a clear request in the customer's own words.
     if facts.read_intent == "refund_request":
         return _refund(facts, signals)
@@ -342,6 +378,70 @@ def _address(facts: Facts, signals: frozenset[str]) -> Proposal:
     )
 
 
+def _request_for_photo(facts: Facts) -> tuple[str, OpenRequest | None]:
+    """The open request a photo belongs to: ("one", it), ("several", None) or ("none", None)."""
+    can_take = {
+        order_id: request
+        for order_id, request in facts.requests.items()
+        if request.state in ("awaiting_photo", "pending_approval")
+    }
+    named = intents.order_ids(facts.text)
+    if named:
+        request = can_take.get(named[0]) if len(named) == 1 else None
+        return ("one", request) if request else ("none", None)
+    waiting = [r for r in can_take.values() if r.state == "awaiting_photo"] or [*can_take.values()]
+    if len(waiting) == 1:
+        return "one", waiting[0]
+    return ("several", None) if waiting else ("none", None)
+
+
+def photo_subject(facts: Facts) -> Order | None:
+    """The order a photo is about, or None when it does not matter what the photo shows."""
+    signals = intents.signals_in(facts.text)
+    if signals & {"cancel", "address"}:
+        return None
+    _, request = _request_for_photo(facts)
+    if request is not None:
+        wanted = next(o for o, r in facts.requests.items() if r is request)
+        return next((order for order in facts.orders if order.order_id == wanted), None)
+    if intents.is_damaged(facts.text) or "refund" in signals:
+        return _resolve(facts, "refund_request", signals)[0]
+    return None
+
+
+def _photo_for_request(facts: Facts, signals: frozenset[str]) -> Proposal | None:
+    """Put the photo on the open request it belongs to. None when there is no such request."""
+    found, request = _request_for_photo(facts)
+    if found == "several":
+        return _result(
+            ASKED,
+            "photo.which_order",
+            intent="refund_request",
+            order=None,
+            templates=("ask_order_id",),
+            signals=signals,
+        )
+    if request is None:
+        return None
+    order_id = next(o for o, r in facts.requests.items() if r is request)
+    # One better photo is asked for. After that a person looks at whatever there is.
+    enough = (
+        facts.photo.good_enough or request.photo_tries >= 1 or request.state != "awaiting_photo"
+    )
+    return _result(
+        ACTED,
+        "photo.received" if enough else "photo.unclear",
+        intent="refund_request",
+        order=None,
+        order_id=order_id,
+        templates=("photo_received", "reference") if enough else ("photo_unclear",),
+        signals=signals,
+        action=Action(
+            "photo", order_id, context={"request_id": request.request_id, "enough": enough}
+        ),
+    )
+
+
 def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
     order, fallback = _resolve(facts, "refund_request", signals)
     if order is None:
@@ -390,14 +490,20 @@ def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
     rule = facts.rules
     if damaged and rule.damage_photo_required:
         # "Damaged items: full refund or exchange. Photo required."
-        keys = ["refund_awaiting_photo"]
-        if order.total_bdt > APPROVAL_LIMIT_BDT:
-            keys.append("refund_needs_approval")
+        enough = facts.photo is not None and facts.photo.good_enough
+        if enough:
+            keys = ["refund_with_photo"]
+        elif facts.photo:
+            keys = ["photo_unclear"]
+        else:
+            keys = ["refund_awaiting_photo"]
+            if order.total_bdt > APPROVAL_LIMIT_BDT:
+                keys.append("refund_needs_approval")
         keys.append("reference")
         amount = f"{order.total_bdt:,}"
         return _result(
             ACTED,
-            "refund.awaiting_photo",
+            "refund.photo_checked" if enough else "refund.awaiting_photo",
             templates=tuple(keys),
             context={
                 "item": order.item,
@@ -405,7 +511,12 @@ def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
                 "amount_bn": f"{templates.bangla_digits(amount)} টাকা",
                 "limit": _limit_text(facts.language),
             },
-            action=Action("refund_request", order.order_id, amount_bdt=order.total_bdt),
+            action=Action(
+                "refund_request",
+                order.order_id,
+                amount_bdt=order.total_bdt,
+                context={"state": "pending_approval", "reason": "damaged"} if enough else {},
+            ),
             **base,
         )
     if rule.food_not_returnable and not damaged and rule.damage_report_hours:

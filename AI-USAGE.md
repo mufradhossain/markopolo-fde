@@ -9,6 +9,7 @@ The assignment allows AI coding tools and asks for two things: say which were us
 | OpenCode agent, running the GLM model from Z.ai | Planning, writing code, tests and the documents in this repository |
 | OpenCode agent, running DeepSeek V4.1 Flash | Same work, including most of Phase 2 |
 | Claude Code, running Claude Opus 5.6 | Review of Phase 2 and the fixes that came from it |
+| Gemini Nano Banana 3 | The seven test photos in `eval/photos/` |
 
 The candidate read every line before it was committed and can explain and change any part of it.
 
