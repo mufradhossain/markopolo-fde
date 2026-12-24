@@ -6,6 +6,12 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168",
     "httpx2>=2.18",
+    # The service's own database driver and its connection pool. "binary" brings the
+    # compiled part, so the image needs no build tools.
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    # Reads the login form (urlencoded and multipart bodies).
+    "python-multipart>=0.0.9",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
     "uvicorn[standard]>=0.58",

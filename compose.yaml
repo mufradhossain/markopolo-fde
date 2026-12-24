@@ -45,6 +45,12 @@ services:
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-local}
       PAYMENTS_BASE_URL: http://payments:9000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fde}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fde}
+      APPROVER_SEED_PASSWORD: ${APPROVER_SEED_PASSWORD:?Set APPROVER_SEED_PASSWORD in the environment or in .env}
+      DATA_DIR: /data
+      ORDER_GRACE_SECONDS: ${ORDER_GRACE_SECONDS:-3}
+      PROCESSING_LEASE_SECONDS: ${PROCESSING_LEASE_SECONDS:-20}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
     ports:
       # On this machine only, and only on the loopback address. 8000 is left alone,
       # because other projects tend to use it; APP_PORT picks a different one.
@@ -67,6 +73,19 @@ services:
     working_dir: /src
     volumes:
       - .:/src
+    environment:
+      ENVIRONMENT: local
+      # The same database the service uses. Tests reset its customer tables.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fde}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fde}
+      DATA_DIR: /src/data
+      # Fixed for tests only. A real deployment sets its own.
+      APPROVER_SEED_PASSWORD: test-approver-password
+      ORDER_GRACE_SECONDS: "3"
+      PROCESSING_LEASE_SECONDS: "20"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backing]
     command: ["pytest", "-q"]
 
 networks:

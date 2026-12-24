@@ -29,6 +29,8 @@ CMD ["pytest", "-q"]
 # ---- runtime: the application on top of the locked dependencies ----------------
 FROM base AS runtime
 RUN pip install --no-deps .
+# The client's data pack is read at start-up: policies, the order export, sample events.
+COPY data /data
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin svc
 USER svc
 EXPOSE 8000

@@ -15,6 +15,24 @@ jobs:
   test:
     name: Lint and test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fde
+          POSTGRES_PASSWORD: fde-test-password
+          POSTGRES_DB: fde
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fde -d fde"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://fde:fde-test-password@localhost:5432/fde
+      APPROVER_SEED_PASSWORD: ci-approver-password
+      DATA_DIR: ${{ github.workspace }}/data
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
