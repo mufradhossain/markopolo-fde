@@ -24,12 +24,15 @@ The rules, reply checks and refund code stay as they are at every stage.
 ## Queues and ordering
 
 - **PostgreSQL is the queue.** The message and its place in line are saved together, so neither can be lost alone. Past about 500 messages a second I would move to a managed queue.
+- **Connections are shared.** No database connection is held while a model answers. A message needs about 50 milliseconds of database time in total, so 60 a second keep only about three connections busy. All workers in a cell share a pool of 50. *(Today: a pool of 10, tested with 50 customers at once.)*
 - **One customer, one message at a time, in `seq` order.** A worker holds the conversation under a lease that expires if the worker dies. A missing message is waited for, but only for 3 seconds. *(Live today.)*
 - **Nobody waits for a stranger.** Customers are handled side by side, and each brand has a share of the workers, so one brand's sale day does not slow the others.
 - **Our copy of the orders may be old.** It is good enough for answering a question. Before changing an order we check the live one, and until then the customer is told "we have received your request". If the order feed stops for 30 minutes, changes go to a person.
 - **Nothing happens twice.** Event IDs are unique per brand. Replies wait in an outbox until the channel accepts them. Refunds have their own workers and one key per order. A message that fails three times goes to a person.
 
 ## Model choice and monthly cost
+
+**The model is the bottleneck.** In a typical live reply, 1.56 of 1.65 seconds were spent waiting for Gemini. Without a model, one machine handled 70 deliveries a second. So we grow by having more model calls open at once, up to each provider's limit, and not by adding bigger servers.
 
 | For 30 million messages a month | Per message | Per month |
 |---|---|---|
