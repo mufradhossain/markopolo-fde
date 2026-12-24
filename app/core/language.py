@@ -19,6 +19,7 @@ on the model's answer and as the way the service works with no model at all.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 
 BN = "bn"
 BANGLISH = "banglish"
@@ -185,12 +186,19 @@ def script_of(text: str) -> str:
     return "bn" if letters and bengali / len(letters) >= BN_SHARE else "latin"
 
 
-def script_matches(reply: str, language: str) -> bool:
+_ORDER_ID = re.compile(r"\b[A-Z]{1,3}-\d{2,5}\b")
+
+
+def script_matches(reply: str, language: str, names: Collection[str] = ()) -> bool:
     """Is a reply written in the script its language uses?
 
-    A reply in the wrong script is never shown, whatever else is right about it.
+    A reply in the wrong script is never shown, whatever else is right about it. Order IDs
+    and `names`, the items on this customer's orders, are written in Latin letters in every
+    language, so they count for neither side.
     """
-    letters = letters_of(reply)
+    for name in sorted(names, key=len, reverse=True):
+        reply = re.sub(re.escape(name), " ", reply, flags=re.IGNORECASE)
+    letters = letters_of(_ORDER_ID.sub(" ", reply))
     if not letters:
         return False
     bengali = sum(is_bengali(letter) for letter in letters) / len(letters)

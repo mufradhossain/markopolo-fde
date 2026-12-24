@@ -73,7 +73,7 @@ class Provider:
                 self.failures = 0
 
 
-def _post(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float) -> dict:
+def post_json(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float) -> dict:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -105,7 +105,7 @@ def _gemini(
     if image:
         encoded = base64.b64encode(image[1]).decode("ascii")
         parts.append({"inlineData": {"mimeType": image[0], "data": encoded}})
-    data = _post(
+    data = post_json(
         get_settings().gemini_base_url + GEMINI_PATH,
         {
             "systemInstruction": {"parts": [{"text": system}]},
@@ -143,7 +143,7 @@ def _muse(
             {"type": "text", "text": user},
             {"type": "image_url", "image_url": {"url": link}},
         ]
-    data = _post(
+    data = post_json(
         get_settings().openrouter_base_url + OPENROUTER_PATH,
         {
             "model": MUSE_ID,
@@ -178,22 +178,24 @@ PROVIDERS = [
 ]
 
 
-def ask(
-    system: str,
-    user: str,
-    sender: str = "",
-    *,
-    valid: Callable[[Any], bool] = lambda answer: prompt.validate_schema(answer)[0],
-    **photo: Any,  # image and schema, when there is a photo to look at
-) -> tuple[dict[str, Any] | None, list[Call]]:
-    """The first valid answer, and every attempt made. None when no provider gave one."""
+def first_answer(
+    providers: list[Provider],
+    sender: str,
+    question: tuple,
+    read: Callable[[str], Any],
+    limit: float,
+    **extra: Any,
+) -> tuple[Any, list[Call]]:
+    """The first provider's answer that `read` accepts, and every attempt made.
+
+    The answer is None when no provider gave one. `read` raises ModelError to refuse.
+    """
     calls: list[Call] = []
-    limit = get_settings().model_timeout_seconds
-    if not any(provider.key() for provider in PROVIDERS):
+    if not any(provider.key() for provider in providers):
         return None, calls
     if reason := budget.refusal(sender):
         return None, [Call("none", error=reason)]
-    for provider in PROVIDERS:
+    for provider in providers:
         key = provider.key()
         if not key:
             continue
@@ -202,17 +204,12 @@ def ask(
         if provider.resting():
             call.error = "resting"
             continue
-        started = time.monotonic()
+        started, answer = time.monotonic(), None
         try:
             # The socket timeout restarts with every byte; the future's does not.
-            job = _POOL.submit(provider.send, system, user, key, limit, **photo)
+            job = _POOL.submit(provider.send, *question, key, limit, **extra)
             content, call.cost_usd = job.result(timeout=limit)
-            try:
-                answer = json.loads(content)
-            except ValueError:
-                raise ModelError("invalid_json") from None
-            if not valid(answer):
-                raise ModelError("invalid_schema")
+            answer = read(content)
             call.ok = True
         except FutureTimeout:
             job.cancel()
@@ -228,3 +225,26 @@ def ask(
         if call.ok:
             return answer, calls
     return None, calls
+
+
+def ask(
+    system: str,
+    user: str,
+    sender: str = "",
+    *,
+    valid: Callable[[Any], bool] = lambda answer: prompt.validate_schema(answer)[0],
+    **photo: Any,  # image and schema, when there is a photo to look at
+) -> tuple[dict[str, Any] | None, list[Call]]:
+    """The first valid JSON answer to a prompt, and every attempt made."""
+
+    def read(content: str) -> dict[str, Any]:
+        try:
+            answer = json.loads(content)
+        except ValueError:
+            raise ModelError("invalid_json") from None
+        if not valid(answer):
+            raise ModelError("invalid_schema")
+        return answer
+
+    limit = get_settings().model_timeout_seconds
+    return first_answer(PROVIDERS, sender, (system, user), read, limit, **photo)

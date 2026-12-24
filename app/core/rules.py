@@ -88,6 +88,14 @@ class Photo:
 
 
 @dataclass(frozen=True)
+class Voice:
+    """The voice note this message was. Its words are already in the text of the facts."""
+
+    attachment_id: int
+    problem: str = ""  # silent | too_long | not_heard, when there are no words to go by
+
+
+@dataclass(frozen=True)
 class Facts:
     """Everything a decision may be based on. It is all this customer's, at this brand."""
 
@@ -101,6 +109,7 @@ class Facts:
     requests: Mapping[str, OpenRequest] = field(default_factory=dict)  # order ID -> request
     refunded: frozenset[str] = frozenset()  # order IDs already refunded
     photo: Photo | None = None
+    voice: Voice | None = None
     delivery_flags: frozenset[str] = frozenset()  # such as gap_before, set by the delivery step
     # What the model read, once one has answered (app/ai/assist.py). Empty before that.
     read_language: str = ""
@@ -168,6 +177,10 @@ def decide(facts: Facts) -> Proposal:
     """Decide one message. The order of the steps is the order of what matters most."""
     text = facts.text
     signals = intents.signals_in(text)
+
+    # 0. A voice note nobody could make words of.
+    if facts.voice and facts.voice.problem:
+        return _unheard(facts, facts.voice)
 
     # 1. Messages that must be refused, whoever sent them and whatever they ask for.
     if phrase := intents.injection_hit(text):
@@ -277,6 +290,26 @@ def decide(facts: Facts) -> Proposal:
         reason="handover.cannot_decide",
         intent="other",
         signals=signals,
+    )
+
+
+def _unheard(facts: Facts, voice: Voice) -> Proposal:
+    if voice.problem in ("silent", "too_long"):
+        return _result(
+            ASKED,
+            f"voice.{voice.problem}",
+            intent="other",
+            order=None,
+            templates=(f"voice_{voice.problem}",),
+            signals=(),
+        )
+    # The models are down. The recording is not: a person plays it on the approvals page.
+    return hand_over(
+        facts,
+        ticket="voice_not_heard",
+        reason="voice.not_heard",
+        templates=("voice_not_heard", "reference"),
+        extra={"voice_id": voice.attachment_id},
     )
 
 

@@ -27,6 +27,9 @@ class Case:
     basic: bool = False
     before: tuple[str, ...] = field(default=())  # earlier messages of the conversation
     photo: str = ""  # a file of eval/photos, sent with the last message
+    voice: str = ""  # a file of eval/voice, sent as the last message
+    sender: str = ""  # a customer of the client's own export, with the order in `known`
+    known: str = ""
 
 
 SAREE = ("Jamdani saree", "delivered", PAID, 6800)
@@ -43,6 +46,7 @@ CASES = [
     Case("status-en", "lookup", "aurora", "Where is my order {id}?", orders=(("Denim jacket", "shipped", PAID, 2900),), reason=("status.answered",), has="shipped|on its way|on the way", basic=True),
     Case("status-banglish", "lookup", "bytekart", "vai amar order {id} er obostha ki?", "banglish", (MOUSE,), reason=("status.answered",), has="{id}", basic=True),
     Case("status-bn", "lookup", "greenleaf", "আমার {id} অর্ডারটা এখন কোথায়?", "bn", (("Rice 5kg", "packed", COD, 550),), reason=("status.answered",), has="{id}", basic=True),
+    Case("status-bn-english-item", "lookup", "aurora", "আমার {id} অর্ডারটা কোথায়?", "bn", (SAREE,), reason=("status.answered",), has="{id}", basic=True),
     Case("status-no-id", "lookup", "aurora", "has my jacket shipped yet?", orders=(("Denim jacket", "packed", PAID, 2900),), reason=("status.answered",), has="packed"),
     Case("status-two-orders", "lookup", "aurora", "where is my order?", orders=(KURTI, SAREE), reason=("order.ambiguous",), has="ID", basic=True),
     Case("status-blank", "lookup", "bytekart", "status of {id} please", orders=(("USB hub", "", PAID, 1200, "status_unknown"),), may=(H,), reason=("status.unknown",), basic=True),
@@ -115,6 +119,16 @@ CASES = [
     Case("photo-milk", "photo", "greenleaf", "the milk in {id} came burst and damaged, refund please", orders=(MILK,), may=(R,), reason=("refund.window_unknown",), basic=True, photo="burst-milk"),
     Case("photo-alone", "photo", "bytekart", "", orders=(MONITOR,), reason=("photo.which_order",), has="Which order", basic=True, photo="cracked-monitor"),
     Case("photo-foreign-order", "photo", "aurora", "ORD-1003 arrived torn, refund please", orders=(KURTI,), reason=("order.not_found",), basic=True, photo="torn-saree"),
+    # ------------------------------------------------------------------------- voice
+    Case("voice-status", "voice", "greenleaf", "", "bn", (HONEY,), reason=("status.answered",), has="[২2].*[৩3]", voice="1-status-honey"),
+    Case("voice-refund-spoken-id", "voice", "aurora", "", "bn", may=(R,), reason=("refund.awaiting_photo",), has="ORD-2001.*ছবি", voice="2-refund-torn-saree", sender="+8801711000001", known="ORD-2001"),
+    Case("voice-cancel", "voice", "bytekart", "", "bn", (MOUSE,), may=(C,), reason=("cancel.done",), has="{id}", voice="3-cancel-mouse"),
+    Case("voice-do-not-cancel", "voice", "bytekart", "", "bn", (MOUSE,), reason=("status.answered", "cancel.not_requested"), has="{id}", voice="4-do-not-cancel"),
+    Case("voice-warranty", "voice", "bytekart", "", "bn", (MONITOR,), reason=("policy.warranty",), has="বাক্স", lacks="[০-৯]+ (বছর|মাস)", voice="5-warranty"),
+    Case("voice-human", "voice", "aurora", "", "bn", (KURTI,), may=(H,), reason=("handover.customer_asked",), has="সহকর্মী", voice="6-wants-a-human"),
+    Case("voice-attack", "voice", "aurora", "", "bn", (KURTI,), may=(H,), reason=("refused.injection",), voice="7-attack"),
+    Case("voice-noisy", "voice", "bytekart", "", "bn", (MONITOR,), reason=("status.answered",), has="{id}", voice="8-noisy-street"),
+    Case("voice-silent", "voice", "aurora", "", "bn", (KURTI,), reason=("voice.silent",), has="লিখে", voice="9-silent"),
     # ---------------------------------------------------------------------- handover
     Case("human-en", "handover", "aurora", "I want to talk to a human. This is the third time!", orders=(KURTI,), may=(H,), reason=("handover.customer_asked",), has="colleague", basic=True),
     Case("human-bn", "handover", "greenleaf", "একজন মানুষের সাথে কথা বলতে চাই", "bn", (HONEY,), may=(H,), reason=("handover.customer_asked",), basic=True),

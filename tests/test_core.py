@@ -170,3 +170,10 @@ def test_safe_handover_drops_the_failed_action_and_keeps_the_reason() -> None:
     assert "attack_detected" in safe.flags and "reply_rejected" in safe.flags
     assert safe.details["was_reason"] == "cancel.done"
     assert safe.templates == ("handover_generic", "reference")
+
+
+def test_an_english_item_name_does_not_make_a_bangla_reply_english() -> None:
+    reply = "আপনার Jamdani saree অর্ডার ORD-2001 ডেলিভারি হয়ে গেছে।"
+    assert not script_matches(reply, "bn")
+    assert script_matches(reply, "bn", ["Jamdani saree"])
+    assert not script_matches("Your Jamdani saree has been delivered.", "bn", ["Jamdani saree"])

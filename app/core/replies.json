@@ -158,6 +158,21 @@
       "banglish": "Chobir jonno dhonnobad, kintu chobite khoti ta porishkar dekha jacche na. {order_id} order er jonno kache theke, bhalo aloy arekta chobi pathaben.",
       "bn": "ছবির জন্য ধন্যবাদ, কিন্তু ছবিতে ক্ষতিটা পরিষ্কার দেখা যাচ্ছে না। {order_id} অর্ডারের জন্য কাছ থেকে, ভালো আলোতে আরেকটি ছবি পাঠান।"
     },
+    "voice_silent": {
+      "en": "We couldn't hear anything in your voice message. Please send it again, or type your question.",
+      "banglish": "Apnar voice message e kono kotha shona jay nai. Abar pathaben, othoba proshno ta likhe diben.",
+      "bn": "আপনার ভয়েস মেসেজে কোনো কথা শোনা যায়নি। আবার পাঠান, অথবা প্রশ্নটি লিখে দিন।"
+    },
+    "voice_too_long": {
+      "en": "Your voice message is a little too long. Please send one of under two minutes, or type your question.",
+      "banglish": "Voice message ta ektu beshi lomba. Dui minute er kom ekta pathaben, othoba proshno ta likhe diben.",
+      "bn": "ভয়েস মেসেজটি একটু বেশি লম্বা। দুই মিনিটের কম সময়ের একটি পাঠান, অথবা প্রশ্নটি লিখে দিন।"
+    },
+    "voice_not_heard": {
+      "en": "We couldn't process your voice message just now. A colleague will listen to it and reply here. You can also type your question.",
+      "banglish": "Apnar voice message ta ei muhurte bojha jay nai. Ekjon colleague shune ekhane reply diben. Chaile proshno ta likheo pathate paren.",
+      "bn": "আপনার ভয়েস মেসেজটি এই মুহূর্তে বোঝা যায়নি। একজন সহকর্মী শুনে এখানে উত্তর দেবেন। চাইলে প্রশ্নটি লিখেও পাঠাতে পারেন।"
+    },
     "photo_which_order": {
       "en": "Thank you for the photo. Which order is it for, and what is wrong with the item?",
       "banglish": "Chobir jonno dhonnobad. Eta kon order er, ar item e ki shomossha?",

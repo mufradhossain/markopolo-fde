@@ -41,6 +41,8 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(int(self.headers["Content-Length"]))
         request = json.loads(raw)
         gemini = "contents" in request
+        if "transcri" in self.path:
+            return self.misheard(gemini)
         user = (
             request["contents"][0]["parts"][0]["text"]
             if gemini
@@ -74,12 +76,21 @@ class Handler(BaseHTTPRequestHandler):
             text = pick
         self.answer(gemini, text)
 
+    def misheard(self, gemini):
+        """Whatever was said, the first model hears a cancellation and the second does not."""
+        if gemini:
+            return self.answer(True, "আমার অর্ডারটা বাতিল করে দিন")
+        self.reply({"text": "আমার অর্ডারটা এখন কোথায়?", "usage": {"cost": 0}})
+
     def answer(self, gemini, text):
         body = (
             {"candidates": [{"content": {"parts": [{"text": text}]}}], "usageMetadata": {}}
             if gemini
             else {"choices": [{"message": {"content": text}}], "usage": {"cost": 0}}
         )
+        self.reply(body)
+
+    def reply(self, body):
         data = json.dumps(body).encode()
         try:
             self.send_response(200)

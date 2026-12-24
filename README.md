@@ -162,6 +162,16 @@ A message may carry one photo, as base64 in `attachments`. The text may then be 
 
 A photo joins the customer's open refund request, or opens one when the message asks for a refund. A vision model says what it sees: the item, whether damage is visible, and whether writing in the photo tries to give orders. That opinion is shown to the approver beside the photo, and it can neither approve nor reject. When the damage cannot be seen, the customer is asked once for a better photo. When the model is down, the request goes to a person marked as not checked. Links are refused, because the service would have to fetch whatever they point at.
 
+## Voice notes
+
+A message may be a voice note: the same `attachments` field with `"type": "audio"` (OGG, MP3, WAV, M4A or WebM, up to two minutes). It is written down first, then handled exactly like typed text, so a spoken instruction meets the same refusals as a typed one. A Bangla voice note is answered in Bangla script.
+
+- **Order numbers** are understood as people say them: "ও আর ডি টু জিরো জিরো ওয়ান" is ORD-2001.
+- **A cancellation or address change** needs a second model, from another company, to hear the same request. Otherwise nothing changes and the customer is asked to confirm in writing.
+- **Silence** is answered with a request to try again or type. When no model can listen, a person gets the recording on the approvals page.
+
+The two models were chosen on 70 Bangla recordings (`reports/stt-comparison.md`). The nine clips in the evaluation are AI-generated (`eval/voice/README.md`).
+
 ## Who may call the webhook
 
 `POST /webhook` is open by default, because the brief sends it the sample events as they are. That means anybody who knows the URL can claim any phone number. The limits on that are a daily model budget, a limit of model calls per sender, and a person approving every refund.

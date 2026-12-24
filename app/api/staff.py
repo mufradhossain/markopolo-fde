@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, Field
 
-from app.api.approver import _approver, _mask_phone, _page, photo_block
+from app.api.approver import _approver, _mask_phone, _page, photo_block, voice_player
 from app.core import approvals, policy
 
 router = APIRouter(tags=["staff"])
@@ -113,14 +113,15 @@ def resolve(handover_id: int, request: Request, who: dict = Depends(signed_in)) 
 
 
 @router.get("/photos/{attachment_id}", include_in_schema=False)
-def photo(attachment_id: int, request: Request, who: dict = Depends(signed_in)) -> Response:
+@router.get("/voice/{attachment_id}", include_in_schema=False)
+def attachment(attachment_id: int, request: Request, who: dict = Depends(signed_in)) -> Response:
     with request.app.state.db.staff(who["tenants"]) as conn:
         row = conn.execute(
-            "SELECT mime, bytes FROM attachments WHERE attachment_id = %s AND kind = 'image'",
+            "SELECT mime, bytes FROM attachments WHERE attachment_id = %s",
             (attachment_id,),
         ).fetchone()
     if row is None:
-        raise HTTPException(404, "There is no such photo at your brands.")
+        raise HTTPException(404, "There is no such file at your brands.")
     return Response(
         bytes(row["bytes"]),
         media_type=row["mime"],
@@ -213,6 +214,7 @@ def audit_page(
             f"{e(d['outcome'])} · {e(d['reason'])}</strong> <small>{e(_time(d['decided_at']))} · "
             f"{e(d['customer'])} · by {e(d['actor'])} · policy v{d['policy_version']}</small>"
             f"<div>Message: {e(d['input_text'] or '-')}</div>"
+            f"{voice_player(d['details'].get('voice'))}"
             f"<div>Reply: {e(d['reply'] or '-')}</div>"
             f"<details><summary>Inputs and checks</summary><pre>{e(detail)}</pre></details></div>"
         )

@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     # Past either limit a message is still answered, by the rules and templates alone.
     model_daily_budget_usd: float = Field(default=10.0, ge=0)
     model_calls_per_sender_minute: int = Field(default=20, ge=0)
+    voice_timeout_seconds: float = Field(default=8.0, gt=0, le=9)
     model_timeout_seconds: float = Field(default=6.0, gt=0, le=9)
 
     # How long an approver stays signed in.

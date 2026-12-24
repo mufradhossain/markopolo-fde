@@ -190,8 +190,13 @@ def test_a_question_about_a_rule_is_answered_and_not_acted_on() -> None:
 
 
 def test_a_time_nobody_knows_is_not_promised() -> None:
-    done = run(facts("where is my order?"), says("Your order ORD-1001 will reach you very soon."))
-    assert "promises_a_time" in done.proposal.details["ai"]["reply_not_used"]
+    for promise in (
+        "Your order ORD-1001 will reach you very soon.",
+        "Order ORD-1001 is being prepared. We'll let you know when it ships.",
+        "You will be notified when order ORD-1001 is on the road.",
+    ):
+        done = run(facts("where is my order?"), says(promise))
+        assert "promises_a_time" in done.proposal.details["ai"]["reply_not_used"]
 
 
 def test_bangla_letters_typed_either_way_mean_the_same() -> None:
