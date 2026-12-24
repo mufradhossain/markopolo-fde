@@ -49,6 +49,8 @@ services:
       APPROVER_SEED_PASSWORD: ${APPROVER_SEED_PASSWORD:?Set APPROVER_SEED_PASSWORD in the environment or in .env}
       DATA_DIR: /data
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      MONITOR_SECONDS: ${MONITOR_SECONDS:-30}
       # Without a key that provider is skipped; without either the rules answer alone.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
@@ -89,6 +91,7 @@ services:
       # Empty on purpose: a test never calls a paid model, even with a .env beside it.
       GEMINI_API_KEY: ""
       PAYOUT_WORKER: "false"
+      MONITOR_SECONDS: "0"
       OPENROUTER_API_KEY: ""
       # Fixed for tests only. A real deployment sets its own.
       APPROVER_SEED_PASSWORD: test-approver-password

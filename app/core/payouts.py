@@ -259,7 +259,8 @@ class Payouts:
 def _alert(conn: Any, row: dict, kind: str, message: str) -> None:
     log.error("alert %s: request %s", kind, row["request_id"])
     conn.execute(
-        "INSERT INTO alerts (tenant, kind, message, request_id) VALUES (%s, %s, %s, %s)",
+        "INSERT INTO alerts (tenant, kind, message, request_id) VALUES (%s, %s, %s, %s)"
+        " ON CONFLICT DO NOTHING",
         (row["tenant"], kind, message, row["request_id"]),
     )
 
