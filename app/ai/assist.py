@@ -48,11 +48,13 @@ MAY_WORD: dict[str, frozenset[str]] = {
 # Decisions about an order that a plain question about the rule can be mistaken for.
 POLICY_QUESTIONS = frozenset(
     {
+        "order.none",  # somebody who has not bought anything yet may ask too
         "cancel.unclear",
         "cancel.policy_silent",
         "refund.unclear",
-        "refund.return_window_unknown",
-        "refund.window_unknown",
+        "refund.not_delivered",
+        "policy.returns_silent",
+        "policy.warranty_silent",
         "refund.method_unknown",
         "refund.nothing_paid",
     }

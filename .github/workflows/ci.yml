@@ -33,6 +33,7 @@ jobs:
       DATABASE_URL: postgresql://fde:fde-test-password@localhost:5432/fde_test
       APPROVER_SEED_PASSWORD: ci-approver-password
       DATA_DIR: ${{ github.workspace }}/data
+      PAYOUT_WORKER: "false"
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

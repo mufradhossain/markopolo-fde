@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # The client's payment provider. In Compose it is a service named "payments".
     payments_base_url: str = "http://payments:9000"
 
+    # Pays approved refunds in the background. Tests turn it off and step it by hand.
+    payout_worker: bool = True
+
     # PostgreSQL. Compose builds this from POSTGRES_*; nothing here is logged.
     database_url: str = ""
 

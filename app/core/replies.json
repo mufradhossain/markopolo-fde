@@ -143,6 +143,16 @@
       "banglish": "{order_id} order er refund request ta agei open ache, ekjon colleague er approval er jonno wait korche. Apnar kichu korar dorkar nai, amra ekhane reply dibo.",
       "bn": "{order_id} অর্ডারের রিফান্ডের অনুরোধটি আগে থেকেই খোলা আছে এবং একজন সহকর্মীর অনুমোদনের জন্য অপেক্ষা করছে। আপনার কিছু করার দরকার নেই, আমরা এখানে উত্তর দেব।"
     },
+    "refund_pending_approval": {
+      "en": "I've opened a refund request for order {order_id}. A colleague will check it and decide, and you don't need to do anything for now.",
+      "banglish": "{order_id} order er jonno refund request khola hoyeche. Ekjon colleague dekhe decision diben, apnar ekhon kichu korar dorkar nai.",
+      "bn": "{order_id} অর্ডারের জন্য রিফান্ডের অনুরোধ খোলা হয়েছে। একজন সহকর্মী দেখে সিদ্ধান্ত জানাবেন, আপনার এখন কিছু করার দরকার নেই।"
+    },
+    "refund_open_processing": {
+      "en": "Your refund for order {order_id} is approved and is being processed. You don't need to do anything.",
+      "banglish": "{order_id} order er refund approve hoyeche, ekhon process hocche. Apnar kichu korar dorkar nai.",
+      "bn": "{order_id} অর্ডারের রিফান্ড অনুমোদন হয়েছে, এখন প্রক্রিয়া চলছে। আপনার কিছু করার দরকার নেই।"
+    },
     "refund_already_refunded": {
       "en": "Order {order_id} has already been refunded.",
       "banglish": "{order_id} order er taka agei fire dewa hoyeche.",

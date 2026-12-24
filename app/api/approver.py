@@ -39,6 +39,9 @@ button { margin-top: 1rem; padding: .5rem 1rem; font: inherit; cursor: pointer; 
 .notice { color: #9b1c1c; margin: .75rem 0; }
 .card { border: 1px solid #ddd; border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
 small { color: #555; }
+textarea { width: 100%; font: inherit; box-sizing: border-box; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+form.row button { margin-right: .5rem; }
 """
 
 
@@ -68,6 +71,32 @@ def _login_page(notice: str = "", status_code: int = 200) -> HTMLResponse:
         "</form>"
     )
     return _page("Approver sign-in", body, status_code=status_code)
+
+
+def _decision_form(row: dict) -> str:
+    """The buttons a request offers in its state; none while it is being paid."""
+    state = row["state"]
+    trail = f'<a href="/audit?order={html.escape(row["order_id"])}">History</a>'
+    if state not in ("awaiting_photo", "pending_approval", "failed_final"):
+        return f"<div>Approved by {html.escape(row['decided_name'] or '')}. {trail}</div>"
+    photo = (
+        '<label><input type="checkbox" name="photo_seen" value="true"> I have seen a photo of'
+        " the damage</label>"
+        if state == "awaiting_photo"
+        else ""
+    )
+    buttons = (
+        '<button name="decision" value="retry">Try again</button>'
+        if state == "failed_final"
+        else '<button name="decision" value="approve">Approve</button>'
+        '<button name="decision" value="reject">Reject</button>'
+    )
+    number = row["request_id"]
+    return (
+        f'<form class="row" method="post" action="/approvals/{number}">{photo}'
+        f'<label for="note{number}">Note</label>'
+        f'<input id="note{number}" name="note" maxlength="500"><div>{buttons}</div></form>{trail}'
+    )
 
 
 def _mask_phone(value: str) -> str:
@@ -172,10 +201,14 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
             " FROM handovers WHERE state = 'open' ORDER BY created_at"
         ).fetchall()
         refunds = conn.execute(
-            "SELECT request_id, tenant, customer, order_id, amount_bdt, state, created_at"
+            "SELECT request_id, tenant, customer, order_id, amount_bdt, state, reason,"
+            " decided_name, created_at"
             " FROM refund_requests"
-            " WHERE state NOT IN ('succeeded', 'rejected', 'withdrawn', 'failed_final')"
+            " WHERE state NOT IN ('succeeded', 'rejected', 'withdrawn')"
             " ORDER BY created_at"
+        ).fetchall()
+        alerts = conn.execute(
+            "SELECT message FROM alerts WHERE resolved_at IS NULL ORDER BY alert_id DESC LIMIT 20"
         ).fetchall()
 
     brands = ", ".join(html.escape(name) for name in approver["tenants"])
@@ -184,6 +217,8 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
         f"<p>Signed in as <strong>{html.escape(approver['name'])}</strong>"
         f" <small>({html.escape(brands)})</small></p>",
         '<form method="post" action="/logout"><button type="submit">Sign out</button></form>',
+        '<p><a href="/audit">Audit</a> · <a href="/policies">Policies</a></p>',
+        *(f'<p class="notice" role="alert">{html.escape(a["message"])}</p>' for a in alerts),
         f"<h2>Handovers ({len(handovers)})</h2>",
     ]
     if handovers:
@@ -195,6 +230,8 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
                 f"<small>{html.escape(_mask_phone(row['customer']))} · "
                 f"{html.escape(row['created_at'].isoformat(timespec='seconds'))}</small>"
                 f"<div>{reason}</div>"
+                f'<form method="post" action="/handovers/{row["handover_id"]}/resolve">'
+                '<button type="submit">Mark as handled</button></form>'
                 "</div>"
             )
     else:
@@ -209,6 +246,7 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
                 f"<small>{html.escape(_mask_phone(row['customer']))}</small>"
                 f"<div>Order {html.escape(row['order_id'])} · "
                 f"BDT {row['amount_bdt']:,} · {html.escape(row['state'])}</div>"
+                f"{_decision_form(row)}"
                 "</div>"
             )
     else:

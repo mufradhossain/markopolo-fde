@@ -84,6 +84,7 @@ services:
       DATA_DIR: /src/data
       # Empty on purpose: a test never calls a paid model, even with a .env beside it.
       GEMINI_API_KEY: ""
+      PAYOUT_WORKER: "false"
       OPENROUTER_API_KEY: ""
       # Fixed for tests only. A real deployment sets its own.
       APPROVER_SEED_PASSWORD: test-approver-password

@@ -67,6 +67,7 @@ _PASSWORD_SYNCED: set[tuple[str, str]] = set()
 def fresh_database(db: Database) -> Iterator[None]:
     """Empty the mutable tables and load the client's data again, before each test."""
     with db.owner() as conn:
+        conn.execute("DELETE FROM policy_versions WHERE version > 1")
         conn.execute(f"TRUNCATE {', '.join(MUTABLE_TABLES)} RESTART IDENTITY CASCADE")
     # Loads the orders; also makes sure the approver accounts exist and are active.
     seed.load_everything(db)
