@@ -42,7 +42,8 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     with db.staff(names) as conn:
         spent = conn.execute(
             "SELECT coalesce(sum(coalesce((details->'ai'->>'cost_usd')::numeric, 0)"
-            " + coalesce((details->'photo'->>'cost_usd')::numeric, 0)), 0) AS usd FROM decisions"
+            " + coalesce((details->'photo'->>'cost_usd')::numeric, 0)"
+            " + coalesce((details->'voice'->>'cost_usd')::numeric, 0)), 0) AS usd FROM decisions"
             " WHERE (decided_at AT TIME ZONE 'Asia/Dhaka')::date ="
             " (now() AT TIME ZONE 'Asia/Dhaka')::date"
         ).fetchone()["usd"]

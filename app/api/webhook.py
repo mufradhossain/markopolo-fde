@@ -38,7 +38,7 @@ class AttachmentIn(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    type: Literal["image"]
+    type: Literal["image", "audio"]
     data: str = Field(min_length=1, max_length=MAX_BASE64_CHARS)
 
     def read(self) -> Attachment:

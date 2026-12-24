@@ -138,6 +138,43 @@ def test_killed_after_the_money_moved(db, request_id) -> None:
     assert provider.sends == 1 and len(provider.paid) == 1
 
 
+def test_killed_before_anything_was_sent_does_not_wait(db, request_id) -> None:
+    approve(db, request_id)
+    provider = FakeProvider()
+    real, provider.refunds_of = provider.refunds_of, lambda *args: 1 / 0
+    payer = payouts.Payouts(db, provider, BRANDS)
+    payer._give_back = lambda *args: None  # as if the process had died there
+    payer.work_one()
+    assert state(db, request_id) == "processing"
+    provider.refunds_of = real
+    reborn = payouts.Payouts(db, provider, BRANDS)
+    reborn.recover()
+    assert reborn.work_one() is True  # no send was ever written down, so there is no doubt
+    assert state(db, request_id) == "succeeded" and provider.sends == 1
+
+
+@pytest.mark.parametrize(("breaks", "left"), [("check", "failed_retryable"), ("send", "unknown")])
+def test_a_surprise_gives_the_request_back_at_once(db, request_id, breaks, left) -> None:
+    approve(db, request_id)
+    provider = FakeProvider()
+    name = {"check": "refunds_of", "send": "refund"}[breaks]
+    real = getattr(provider, name)
+
+    def surprise(*args):
+        if breaks == "send":
+            real(*args)  # the money moved before things went wrong
+        raise RuntimeError("surprise")
+
+    setattr(provider, name, surprise)
+    payer = payouts.Payouts(db, provider, BRANDS)
+    payer.work_one()
+    assert state(db, request_id) == left
+    setattr(provider, name, real)
+    skip_waits(db, 3)
+    payer.work_one()
+    assert state(db, request_id) == "succeeded" and len(provider.paid) == 1
+
+
 def test_a_worker_that_lost_its_lease_records_nothing(db, request_id) -> None:
     approve(db, request_id)
     provider = FakeProvider("500")

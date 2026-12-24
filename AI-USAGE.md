@@ -10,6 +10,7 @@ The assignment allows AI coding tools and asks for two things: say which were us
 | OpenCode agent, running DeepSeek V4.1 Flash | Same work, including most of Phase 2 |
 | Claude Code, running Claude Opus 5.6 | Review of Phase 2 and the fixes that came from it |
 | Gemini Nano Banana 3 | The seven test photos in `eval/photos/` |
+| Gemini 3.8 Flash TTS | The Bangla test voice notes in `eval/voice/`, checked by the candidate, a native speaker |
 
 The candidate read every line before it was committed and can explain and change any part of it.
 
@@ -39,3 +40,5 @@ The candidate read every line before it was committed and can explain and change
 | 20 | 2026-12-24 | The first load test reported that an action was taken twice | The check was wrong: it counted different customers' handovers together, because those have no order ID | Listed the rows behind the failure instead of believing or dismissing it | The check counts per customer |
 | 21 | 2026-12-24 | The plan said that checking the provider's list before a retry would have prevented the timeout refunds of the incident | One check would have found nothing. The worker gave up after 5 seconds and the provider finished after about 8 | Put the timestamps of ORD-3004 beside finance's note while writing the postmortem | The service keeps checking for a minute before it may send again, and every send carries the same key |
 | 22 | 2026-12-24 | The plan's review of `pr/refund.py` led with "it pays twice after a timeout" | The code sets no timeout, so that cannot happen as written. What does happen is worse: the provider refuses every call, and the order is marked refunded at all three brands | Ran the code against the client's mock instead of only reading it | The review reports what was seen, and warns that adding a timeout without a key would recreate the incident |
+| 23 | 2026-12-24 | The check that a Bangla reply is in Bangla counted the English item name and the order number against it | A Bangla question about a "Jamdani saree" went to a person instead of getting its answer. The evaluation had only short item names | A new voice test failed, and its cause was traced instead of changing the test | Item names and order numbers count for neither language; the case is in the evaluation |
+| 24 | 2026-12-24 | The payout worker treated every interruption as "the money may have moved" | A refund whose payment call had never been sent could wait two minutes. Nothing was paid twice, but one evaluation run in CI timed out waiting for it | 765 refunds and 30 more CI runs did not repeat it, so the waiting times were followed through the code | Each send is recorded before it goes out; with no such record there is no doubt, and the refund goes on at once |

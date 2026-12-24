@@ -37,11 +37,11 @@ from typing import Any
 
 from psycopg.types.json import Json
 
-from app.ai import assist, client, vision
+from app.ai import assist, client, hearing, vision
 from app.config import get_settings
 from app.core import intents, reply_check, rules, templates
 from app.core.language import detect, letters_of, script_matches
-from app.core.media import Attachment
+from app.core.media import Attachment, audio_seconds
 from app.core.scope import Scope
 from app.db import Database
 
@@ -353,7 +353,7 @@ def _decide_and_commit(
 
     def ask(system: str, user: str):
         if not answers:
-            answers.append(client.ask(system, user, f"{scope.tenant}/{scope.customer}"))
+            answers.append(client.ask(system, user, sender))
         return answers[0]
 
     opinions: dict[int, dict] = {}  # and each photo is looked at once
@@ -368,17 +368,35 @@ def _decide_and_commit(
                 photo = conn.execute(
                     "SELECT mime, bytes FROM attachments WHERE attachment_id = %s", (photo_id,)
                 ).fetchone()
-            opinions[photo_id] = vision.look(
-                photo["bytes"], photo["mime"], order.item, f"{scope.tenant}/{scope.customer}"
-            )
+            opinions[photo_id] = vision.look(photo["bytes"], photo["mime"], order.item, sender)
         opinion = opinions[photo_id]
         good = opinion["verdict"] in vision.FOR_A_PERSON
         return replace(facts, photo=rules.Photo(photo_id, opinion, good))
 
+    second_hearing: list[str | None] = []
+
+    def confirmed_by_ear(proposal: rules.Proposal, facts: rules.Facts) -> rules.Proposal:
+        """A change asked for by voice needs a second model to hear the same thing."""
+        kind = proposal.action.kind if proposal.action else ""
+        if not heard or kind not in ("cancel", "address_change"):
+            return proposal
+        if not second_hearing:
+            others = [p for p in hearing.PROVIDERS if p.model != heard["model"]]
+            again = hearing.listen(heard["data"], heard["mime"], sender, others)
+            second_hearing.append(again["text"])
+            heard["second"] = {k: again[k] for k in ("text", "model", "calls", "cost_usd")}
+            heard["cost_usd"] = round(heard["cost_usd"] + again["cost_usd"], 8)
+        ids = [order.order_id for order in facts.orders]
+        if hearing.heard_the_same(kind, facts.text, second_hearing[0], ids):
+            return proposal
+        return assist.asked_back(proposal, "heard_once")
+
+    sender = f"{scope.tenant}/{scope.customer}"
+    heard = _listen(db, event)
     for attempt in range(1, 4):
         actor = "rules"
         with db.customer(scope) as conn:
-            facts, policy_text = _load_facts(conn, event, gap_before=gap_before)
+            facts, policy_text = _load_facts(conn, event, gap_before=gap_before, heard=heard)
         if attempt == 3:
             # The order moved twice under the decision already. It will not stand still
             # for a third try, so a person takes it.
@@ -389,17 +407,49 @@ def _decide_and_commit(
             facts = with_opinion(facts)
             assisted = assist.assist(facts, policy_text, ask)
             facts, actor = assisted.facts, assisted.actor
-            proposal = _checked(assisted.proposal, facts)
+            proposal = _checked(confirmed_by_ear(assisted.proposal, facts), facts)
             if not proposal.text:
                 actor = "rules"
         try:
             with db.customer(scope) as conn:
-                return _commit(conn, event, lease, proposal, facts, started, actor)
+                return _commit(conn, event, lease, proposal, facts, started, actor, heard)
         except PreconditionsChanged:
             continue
         except LeaseLost:
             return None
     raise AssertionError("unreachable: the third attempt hands over and cannot change under us")
+
+
+def _listen(db: Database, event: Mapping[str, Any]) -> dict[str, Any]:
+    """The words of this event's voice note, or {} when it has none.
+
+    What was heard is saved at once, so a crash or a retry does not pay to listen again.
+    """
+    scope = Scope(event["tenant"], event["customer"])
+    with db.customer(scope) as conn:
+        note = conn.execute(
+            "SELECT attachment_id, mime, bytes, heard FROM attachments"
+            " WHERE tenant = %s AND event_id = %s AND kind = 'audio'",
+            (scope.tenant, event["event_id"]),
+        ).fetchone()
+    if note is None:
+        return {}
+    data, mime = bytes(note["bytes"]), note["mime"]
+    heard = note["heard"]
+    if heard is None:
+        seconds = audio_seconds(data, mime)
+        if hearing.too_long(seconds, len(data)):
+            heard = {"text": "", "problem": "too_long", "model": "", "calls": [], "cost_usd": 0}
+        else:
+            heard = hearing.listen(data, mime, f"{scope.tenant}/{scope.customer}")
+            heard["problem"] = {None: "not_heard", "": "silent"}.get(heard["text"], "")
+        heard["seconds"] = None if seconds is None else round(seconds, 1)
+        with db.customer(scope) as conn:
+            conn.execute(
+                "UPDATE attachments SET heard = %s WHERE attachment_id = %s",
+                (Json(heard), note["attachment_id"]),
+            )
+    return {**heard, "attachment_id": note["attachment_id"], "data": data, "mime": mime}
 
 
 def _checked(proposal: rules.Proposal, facts: rules.Facts) -> rules.Proposal:
@@ -422,7 +472,7 @@ def _checked(proposal: rules.Proposal, facts: rules.Facts) -> rules.Proposal:
             allowed_brands=[facts.tenant, *intents.brands_named(facts.text)],
             named_order_ids=intents.order_ids(facts.text),
         )
-        if not script_matches(reply, facts.language):
+        if not script_matches(reply, facts.language, [order.item for order in facts.orders]):
             problems.append("wrong_script")
         if set(proposal.templates) & reply_check.NO_DURATION and reply_check.states_a_duration(
             reply
@@ -439,6 +489,7 @@ def _commit(
     facts: rules.Facts,
     started: float,
     actor: str = "rules",
+    heard: Mapping[str, Any] | None = None,
 ) -> Decision:
     """Write the record, the action and the reply, or none of them."""
     tenant, customer = event["tenant"], event["customer"]
@@ -461,9 +512,12 @@ def _commit(
         reason=proposal.reason,
         intent=proposal.intent,
         order_id=proposal.order_id,
-        flags=proposal.flags | facts.delivery_flags,
+        flags=proposal.flags | facts.delivery_flags | ({"voice"} if heard else set()),
         policy=facts.policy,
-        details=proposal.details | ({"photo": dict(facts.photo.opinion)} if facts.photo else {}),
+        details=proposal.details
+        | ({"photo": dict(facts.photo.opinion)} if facts.photo else {})
+        | ({"voice": {k: v for k, v in heard.items() if k != "data"}} if heard else {}),
+        input_text=" ".join(filter(None, (event["text"], heard["text"]))) if heard else None,
         latency_ms=round((time.monotonic() - started) * 1000),
     )
     taken = _apply(conn, event, decision_id, proposal.action, facts.photo)
@@ -684,7 +738,7 @@ def _set_event_state(
 
 
 def _load_facts(
-    conn: Any, event: Mapping[str, Any], *, gap_before: bool
+    conn: Any, event: Mapping[str, Any], *, gap_before: bool, heard: Mapping[str, Any]
 ) -> tuple[rules.Facts, str]:
     """Everything a decision may look at: one customer, one brand, and its policy text."""
     tenant, customer = event["tenant"], event["customer"]
@@ -738,26 +792,30 @@ def _load_facts(
         " WHERE tenant = %s AND event_id = %s AND kind = 'image'",
         (tenant, event["event_id"]),
     ).fetchone()
+    spoken = heard.get("text") or ""
+    text = " ".join(filter(None, (event["text"], spoken)))
+    text = hearing.spell_order_ids(text, [order.order_id for order in orders])
     language = ""
-    if not letters_of(event["text"]):
-        # A photo on its own is answered in the language of the conversation so far.
+    if not letters_of(text):
+        # Without words, the reply is in the language of the conversation so far.
         last = conn.execute(
             "SELECT language FROM decisions WHERE tenant = %s AND customer = %s"
             " AND language IS NOT NULL ORDER BY decision_id DESC LIMIT 1",
             (tenant, customer),
         ).fetchone()
-        language = last["language"] if last else ""
+        language = last["language"] if last else ("bn" if heard else "")
     facts = rules.Facts(
         tenant=tenant,
         customer=customer,
         brand_names=brand_names,
         now=now,
-        text=event["text"],
+        text=text,
         orders=orders,
         policy=rules.Policy(policy["version"], policy["sha256"], policy["text"]),
         open_refunds={order_id: request.state for order_id, request in requests.items()},
         requests=requests,
         photo=rules.Photo(photo["attachment_id"]) if photo else None,
+        voice=rules.Voice(heard["attachment_id"], heard["problem"]) if heard else None,
         read_language=language,
         refunded=frozenset(refunded),
         delivery_flags=frozenset({GAP_BEFORE} if gap_before else ()),

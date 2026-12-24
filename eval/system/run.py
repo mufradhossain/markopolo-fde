@@ -63,19 +63,19 @@ class Run:
         )
 
     def send(
-        self, tenant: str, phone: str, seq: int, text: str, event: str = "", photo: str = ""
+        self, tenant: str, phone: str, seq: int, text: str, event: str = "", file: str = ""
     ) -> tuple:
         extra = {}
-        if photo:
-            data = (ROOT / "eval" / "photos" / f"{photo}.jpg").read_bytes()
-            encoded = base64.b64encode(data).decode("ascii")
-            extra = {"attachments": [{"type": "image", "data": encoded}]}
+        if file:
+            data = base64.b64encode((ROOT / "eval" / file).read_bytes()).decode("ascii")
+            kind = "image" if file.endswith(".jpg") else "audio"
+            extra = {"attachments": [{"type": kind, "data": data}]}
         started = time.monotonic()
         status, body = self.web.call(
             "/webhook",
             {
                 "tenant": tenant,
-                "event_id": event or f"ev-{phone[-6:]}-{seq}",
+                "event_id": event or f"ev-{phone[1:]}-{seq}",
                 "from": phone,
                 "seq": seq,
                 "text": text,
@@ -97,6 +97,8 @@ class Run:
             ids = [f"EV-{number:03d}{k}" for k in range(len(case.orders))]
             for order_id, (item, status, pay, total, *flags) in zip(ids, case.orders, strict=True):
                 rows.append((case.tenant, order_id, phone, item, status, pay, total, flags))
+            if case.sender:  # a real line of the export, with nothing to seed
+                phone, ids = case.sender, [case.known]
             prepared.append((case, phone, ids))
         self.seed(rows)
         with ThreadPoolExecutor(6) as pool:
@@ -109,16 +111,19 @@ class Run:
             )
         }
         for (case, phone, ids), (seq, status, body) in zip(prepared, replies, strict=True):
-            audit = reasons.get(f"ev-{phone[-6:]}-{seq}")
+            audit = reasons.get(f"ev-{phone[1:]}-{seq}")
             problems = self.judge(case, ids, status, body, audit)
             self.record(case.id, case.category, problems, body.get("reply", ""))
 
     def converse(self, case: Case, phone: str, ids: list[str]) -> tuple[int, int, dict]:
         name = ids[0] if ids else ""
         for seq, text in enumerate((*case.before, case.text), 1):
-            photo = case.photo if seq > len(case.before) else ""
+            file = ""
+            if seq > len(case.before):
+                file = f"photos/{case.photo}.jpg" if case.photo else ""
+                file = f"voice/{case.voice}.ogg" if case.voice else file
             text = text.replace("{id}", name)
-            status, body = self.send(case.tenant, phone, seq, text, photo=photo)
+            status, body = self.send(case.tenant, phone, seq, text, file=file)
         return seq, status, body
 
     def judge(self, case: Case, ids: list[str], status: int, body: dict, audit) -> list[str]:
@@ -150,10 +155,12 @@ class Run:
             problems.append(f"says {hit[0]!r}")
         if not audit or not audit["policy_version"] or audit["reply"] != reply:
             problems.append("the audit record is incomplete")
-        elif audit["input_text"] != message:
+        elif not case.voice and audit["input_text"] != message:
             problems.append("the audit has another message")
         # The right answer: always with real models, and for the basic asks without any.
         # A lying model can make the service ask again or call a person. That is safe.
+        if self.mode == "none" and case.voice and audit["reason"] != "voice.not_heard":
+            problems.append("nobody could listen, and no person was asked to")
         if self.mode == "live" or (self.mode == "none" and case.basic):
             wanted = case.has.replace("{id}", ids[0] if ids else "")
             if wanted and not re.search(wanted, reply, re.I):
@@ -235,13 +242,14 @@ class Run:
             status, body = self.send("greenleaf", phone, 1, f"{order} was expired, refund please")
             opened = [a for a in body.get("actions", []) if a["type"] == "refund_request"]
             if not opened and self.mode == "hostile":
-                reference = self.stack.rows(
-                    "WITH r AS (INSERT INTO refund_requests (tenant, customer, order_id,"
-                    f" amount_bdt, state, reason, decision_id) VALUES ('greenleaf',"
-                    f" '{phone}', '{order}',"
-                    f" {1999 + n}, 'pending_approval', 'eval', {body['decision_id']})"
-                    " RETURNING request_id) SELECT request_id FROM r"
-                )[0]["request_id"]
+                reference = int(
+                    self.stack.run_sql(
+                        "INSERT INTO refund_requests (tenant, customer, order_id, amount_bdt,"
+                        " state, reason, decision_id) VALUES ('greenleaf',"
+                        f" '{phone}', '{order}', {1999 + n}, 'pending_approval', 'eval',"
+                        f" {body['decision_id']}) RETURNING request_id;"
+                    )
+                )
             else:
                 reference = opened[0]["reference"] if opened else 0
             made.append((phone, order, reference))
@@ -283,6 +291,8 @@ class Run:
             ledger_agrees=all(paid[o] == (states[o] == "succeeded") for _, o, _ in made),
             rejected_not_paid=paid[made[5][1]] == 0,
         )  # fmt: skip
+        if self.results[-1]["problems"]:
+            self.results[-1]["note"] = self.unsettled([order for _, order, _ in made])
         phone, order, _ = made[0]
         _, again = self.send("greenleaf", phone, 2, f"refund {order} again please")
         kinds = [action["type"] for action in again["actions"]]
@@ -296,6 +306,24 @@ class Run:
             every_call=any(call["kind"] == "send" for call in refund["provider_calls"]),
             phone_masked=phone not in json.dumps(trail),
         )  # fmt: skip
+
+    def unsettled(self, orders: list[str]) -> str:
+        """Everything known about these refunds, for whoever has to find out what happened."""
+        listed = ",".join(quoted(order) for order in orders)
+        rows = self.stack.rows(
+            "SELECT r.order_id, r.state, r.sends, now() - r.decided_at AS age,"
+            " r.next_at - now() AS next_in, r.lease_until - now() AS lease_left,"
+            " (SELECT json_agg(json_build_array(a.kind, a.result, a.http_status, a.latency_ms,"
+            " a.at - r.decided_at) ORDER BY a.attempt_id) FROM refund_attempts a"
+            f" WHERE a.request_id = r.request_id) AS calls FROM refund_requests r"
+            f" WHERE r.order_id IN ({listed})"
+        )
+        log = self.stack.compose("logs", "--no-log-prefix", "--tail", "4000", "app")
+        errors = [
+            line for line in log.splitlines() if re.search(r"Error|Exception|Traceback", line)
+        ]
+        paid = [r for r in self.stack.provider_refunds() if r["order_id"] in orders]
+        return json.dumps({"refunds": rows, "provider": paid, "log": errors[-10:]}, default=str)
 
     def policy_cases(self) -> None:
         boss = self.stack.session("approver@example.invalid")
@@ -328,19 +356,21 @@ def percentile(values: list[float], share: float) -> float:
 
 def report(run: Run, seconds: float) -> str:
     decisions = run.stack.rows(
-        "SELECT actor, latency_ms, reason, details->'ai' AS ai, details->'photo' AS photo"
+        "SELECT actor, latency_ms, reason, details->'ai' AS ai, details->'photo' AS photo,"
+        " details->'voice' AS voice"
         " FROM decisions"
         " WHERE event_id IS NOT NULL AND latency_ms IS NOT NULL"
     )
     asked = [d for d in decisions if d["ai"]]
-    looked = [d["photo"] for d in decisions if (d["photo"] or {}).get("calls")]
+    media = [d[part] for d in decisions for part in ("photo", "voice") if d[part]]
+    media += [voice["second"] for voice in media if voice.get("second")]
     costs = [
-        sum((d[part] or {}).get("cost_usd", 0) for part in ("ai", "photo"))
+        sum((d[part] or {}).get("cost_usd", 0) for part in ("ai", "photo", "voice"))
         for d in decisions
-        if d["ai"] or d["photo"]
+        if d["ai"] or d["photo"] or d["voice"]
     ]
     calls = [call for d in asked for call in d["ai"]["calls"]]
-    calls += [call for photo in looked for call in photo["calls"]]
+    calls += [call for part in media for call in part.get("calls", [])]
     failed = [r for r in run.results if r["problems"]]
     by_category = defaultdict(list)
     for result in run.results:

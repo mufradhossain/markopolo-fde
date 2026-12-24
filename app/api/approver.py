@@ -84,6 +84,11 @@ OPINIONS = {
 }
 
 
+def _voice_of(handover: dict) -> dict | None:
+    number = handover["context"].get("voice_id")
+    return {"attachment_id": number} if number else None
+
+
 def photo_block(row: dict) -> str:
     """The photo itself first, then the model's opinion on it, marked as one."""
     if not row["photo_id"]:
@@ -98,6 +103,14 @@ def photo_block(row: dict) -> str:
         f'<img class="photo" src="/photos/{row["photo_id"]}" alt="Photo from the customer">'
         f"<div><em>{html.escape(note)}</em></div>"
     )
+
+
+def voice_player(voice: dict | None) -> str:
+    """The recording itself, for a person to judge with their own ears."""
+    if not voice:
+        return ""
+    number = int(voice["attachment_id"])
+    return f'<audio controls preload="none" src="/voice/{number}">Voice note</audio>'
 
 
 def _decision_form(row: dict) -> str:
@@ -257,6 +270,7 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
                 f"<small>{html.escape(_mask_phone(row['customer']))} · "
                 f"{html.escape(row['created_at'].isoformat(timespec='seconds'))}</small>"
                 f"<div>{reason}</div>"
+                f"{voice_player(_voice_of(row))}"
                 f'<form method="post" action="/handovers/{row["handover_id"]}/resolve">'
                 '<button type="submit">Mark as handled</button></form>'
                 "</div>"

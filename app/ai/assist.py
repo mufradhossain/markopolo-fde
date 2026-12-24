@@ -34,6 +34,9 @@ NO_MODEL = frozenset(
         "photo.received",
         "photo.unclear",
         "photo.which_order",
+        "voice.silent",
+        "voice.too_long",
+        "voice.not_heard",
     }
 )
 # Decisions the model may word, with the step its answer must claim to take.
@@ -86,7 +89,11 @@ _CLAIMS = re.compile(
 # No date is known, so "soon" is a promise nobody can keep.
 _PROMISES = re.compile(
     r"\b(?:soon|shortly|tomorrow|tonight|shighr\w*|shigr\w*|taratari|agamikal|ajke[iy]?)\b"
-    r"|শীঘ্র|শিগগির|তাড়াতাড়ি|আগামীকাল|আজকেই|আজই",
+    r"|শীঘ্র|শিগগির|তাড়াতাড়ি|আগামীকাল|আজকেই|আজই"
+    # Nor does anything here write to a customer first.
+    r"|\b(?:we|i)(?:'ll| will) (?:let you know|notify|update|inform|message|contact|call)\b"
+    r"|\byou(?:'ll| will) be (?:notified|informed|updated|contacted)\b"
+    r"|\bjana(?:no hobe|bo|iye d\w+)\b|জানানো হবে|জানাব|জানিয়ে দে",
     re.IGNORECASE,
 )
 _STATUS_WORDS = {
@@ -160,14 +167,19 @@ def _second_key(proposal: rules.Proposal, intent: str) -> rules.Proposal:
     kind = proposal.action.kind if proposal.action else ""
     if kind not in ACTION_INTENT or intent == ACTION_INTENT[kind]:
         return proposal
-    reason, template = UNCLEAR[kind]
+    return asked_back(proposal, "model_disagreed")
+
+
+def asked_back(proposal: rules.Proposal, flag: str) -> rules.Proposal:
+    """The same decision without its action: the customer is asked to confirm in writing."""
+    reason, template = UNCLEAR[proposal.action.kind]
     return replace(
         proposal,
         outcome=rules.ASKED,
         reason=reason,
         templates=(template,),
         action=None,
-        flags=proposal.flags | {"model_disagreed"},
+        flags=proposal.flags | {flag},
     )
 
 
@@ -183,7 +195,7 @@ def problems_with(
         allowed_brands=[facts.tenant, *intents.brands_named(facts.text)],
         named_order_ids=intents.order_ids(facts.text),
     )
-    if not script_matches(reply, facts.language):
+    if not script_matches(reply, facts.language, [order.item for order in facts.orders]):
         problems.append("wrong_script")
     elif facts.language != BN and any(is_bengali(letter) for letter in reply):
         problems.append("mixed_script")  # "bujhte parchi" with one word half in Bangla
