@@ -1,24 +1,25 @@
 # Markopolo FDE: a safe first version of an AI support agent
 
-**Live URL: https://fde.mufrad.me.** It answers `/health` over HTTPS today. The webhook and the rest of the brief are still being built.
+**Live URL: https://fde.mufrad.me.** Send one line of `events.jsonl` to `POST /webhook`. Approvers sign in at `/login`.
 
 Take-home assignment for Markopolo AI. A retail group with three brands, Aurora, ByteKart and GreenLeaf, answers customer messages in Bangla, Banglish and English. This service is the first safe version of an agent that answers those messages: it replies in the customer's language, it acts only where the rules allow it, and nothing happens twice.
 
-**Status: work in progress.** The table below says what works today.
+## What to read
 
-## What works today
-
-| Piece | State |
+| Document | What it answers |
 |---|---|
-| A service with a health check | Runs, at https://fde.mufrad.me/health |
-| The database, the service and the client's payment provider, started together | Runs |
-| The payment provider, exactly as delivered | Pinned by a test |
-| The server, firewall, DNS record and certificate, defined in Terraform | Applied; see `infra/` |
-| The order export cleaned, with a report of what was fixed, rejected and left undecided | Done; `reports/cleaning-report.md` |
-| Lint, unit tests, a container build and a Terraform check on every push | In CI |
-| Text and voice models chosen from traced tests | Done; evidence in `reports/` |
+| `docs/postmortem.md` | Why 12 refunds were paid twice on 18 December, and what stops it |
+| `docs/architecture.md` | How this grows to 200 brands and 1 million messages a day |
+| `docs/code-review.md` | The review of `pr/refund.py` |
+| `docs/team-plan.md` | Two junior engineers for two weeks |
+| `docs/client-message.md` | The answer to the head of operations |
+| `reports/cleaning-report.md` | What was fixed, rejected and left undecided in the order export |
+| `reports/eval-live.md`, `eval-none.md`, `eval-hostile.md` | 78 cases with the real models, with none, and with one that lies |
+| `reports/load-test-live.md`, `load-test.md` | 50 customers at once, with and without the models |
+| `reports/crash-test.md` | The service killed 10 times while paying refunds |
+| `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
 
-Everything else in the brief is still to come.
+`docs/pdf/` holds the same five documents as PDFs, made by `scripts/make_pdfs.py`.
 
 ## Models chosen
 
@@ -85,7 +86,7 @@ docker compose run --rm test ruff format --check . # formatting
 
 ## Deploy
 
-`infra/` holds the Terraform for one Hetzner Cloud server and for the Cloudflare DNS record and origin certificate of `fde.mufrad.me`; `infra/README.md` has the commands. Once the server exists, a release is one command, run from the repository:
+`infra/` holds the Terraform for one Hetzner Cloud server and for the Cloudflare DNS record and origin certificate of `fde.mufrad.me`; `infra/README.md` has the commands. A push to `main` is deployed by CI once the tests, the evaluation and the build pass, and the Rollback workflow puts any earlier commit back. The same can be done by hand:
 
 ```sh
 sh scripts/deploy.sh          # the commit HEAD points to
