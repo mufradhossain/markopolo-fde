@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     # password, hashed before it is stored. Empty means the accounts cannot log in.
     approver_seed_password: str = ""
 
+    # Empty: the webhook takes any message, as the brief's sample events need. Set: every
+    # message must be signed with it (app/api/webhook.py).
+    webhook_secret: str = Field(default="", repr=False)
+
     # Where the client's data pack is. Empty means the repository's data/ directory.
     data_dir: str = ""
 
@@ -41,7 +45,12 @@ class Settings(BaseSettings):
     # Two calls at this limit still end before the processing lease does.
     gemini_api_key: str = Field(default="", repr=False)
     openrouter_api_key: str = Field(default="", repr=False)
-    model_timeout_seconds: float = Field(default=8.0, gt=0, le=9)
+    gemini_base_url: str = "https://generativelanguage.googleapis.com"
+    openrouter_base_url: str = "https://openrouter.ai"
+    # Past either limit a message is still answered, by the rules and templates alone.
+    model_daily_budget_usd: float = Field(default=10.0, ge=0)
+    model_calls_per_sender_minute: int = Field(default=20, ge=0)
+    model_timeout_seconds: float = Field(default=6.0, gt=0, le=9)
 
     # How long an approver stays signed in.
     session_hours: int = Field(default=12, ge=1, le=168)

@@ -6,10 +6,12 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from anyio import to_thread
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 
 from app import __version__
+from app.ai.budget import budget
 from app.api import approver, health, staff, webhook
 from app.config import get_settings
 from app.core import events, payouts
@@ -17,6 +19,7 @@ from app.core.security import LoginThrottle
 from app.db import Database, seed
 
 log = logging.getLogger(__name__)
+REQUEST_THREADS = 100
 
 
 @asynccontextmanager
@@ -25,6 +28,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     if not settings.database_url:
         raise RuntimeError("DATABASE_URL is not set")
+    # A message waits for a model in a thread of its own. The default of 40 would make the
+    # last of 50 customers who write at once wait for somebody else's answer first.
+    to_thread.current_default_thread_limiter().total_tokens = REQUEST_THREADS
     db = Database(settings.database_url)
     applied = db.open()
     names = seed.load_everything(db)
@@ -32,6 +38,13 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.db = db
     application.state.tenants = frozenset(names)
     application.state.login_throttle = LoginThrottle()
+    with db.staff(names) as conn:
+        spent = conn.execute(
+            "SELECT coalesce(sum((details->'ai'->>'cost_usd')::numeric), 0) AS usd FROM decisions"
+            " WHERE (decided_at AT TIME ZONE 'Asia/Dhaka')::date ="
+            " (now() AT TIME ZONE 'Asia/Dhaka')::date"
+        ).fetchone()["usd"]
+    budget.start(float(spent))
     payer = payouts.Payouts(db, payouts.Provider(settings.payments_base_url), sorted(names))
     unfinished = payer.recover()
     if unfinished:

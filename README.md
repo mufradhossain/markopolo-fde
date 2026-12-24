@@ -142,7 +142,15 @@ To upgrade, change the version range in `pyproject.toml` if needed, then run `sh
 | `scripts/lock.sh` | Regenerates the two lock files |
 | `requirements.txt`, `requirements-dev.txt` | Exact versions of every package |
 | `.github/workflows/` | CI |
+| `eval/system/run.py` | Evaluates the running system; results in `reports/eval-*.md` |
+| `loadtest/run.py` | 50 customers at once; results in `reports/load-test*.md` |
 | `app/core/payouts.py` | Pays approved refunds, once each |
 | `app/core/policy.py` | Reads the rules out of a policy text |
 | `scripts/crash_test.py` | Kills the service while it pays; result in `reports/crash-test.md` |
 | `AI-USAGE.md` | Which AI tools were used, and where they were wrong |
+
+## Who may call the webhook
+
+`POST /webhook` is open by default, because the brief sends it the sample events as they are. That means anybody who knows the URL can claim any phone number. The limits on that are a daily model budget, a limit of model calls per sender, and a person approving every refund.
+
+A real channel would sign its messages. Set `WEBHOOK_SECRET` and every message must carry `X-Webhook-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw body under that secret. Anything else gets a 401 and is not stored.

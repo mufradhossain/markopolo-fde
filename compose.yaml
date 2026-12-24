@@ -48,9 +48,13 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-fde}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fde}
       APPROVER_SEED_PASSWORD: ${APPROVER_SEED_PASSWORD:?Set APPROVER_SEED_PASSWORD in the environment or in .env}
       DATA_DIR: /data
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
       # Without a key that provider is skipped; without either the rules answer alone.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai}
+      MODEL_DAILY_BUDGET_USD: ${MODEL_DAILY_BUDGET_USD:-10}
       ORDER_GRACE_SECONDS: ${ORDER_GRACE_SECONDS:-3}
       PROCESSING_LEASE_SECONDS: ${PROCESSING_LEASE_SECONDS:-20}
       SESSION_HOURS: ${SESSION_HOURS:-12}

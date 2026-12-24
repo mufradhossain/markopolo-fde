@@ -383,7 +383,9 @@ def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
         # Paid in cash at the door: there is no original method to refund to.
         return hand_over(facts, ticket="cannot_decide", reason="refund.method_unknown", **base)
 
-    if not intents.asks_for_refund(facts.text):
+    # A model may read a refund into any message. Only the customer's own words open one.
+    asked = damaged or signals & {"refund", "return"}
+    if not asked or not intents.asks_for_refund(facts.text):
         return _result(ASKED, "refund.unclear", templates=("refund_confirm",), **base)
     rule = facts.rules
     if damaged and rule.damage_photo_required:

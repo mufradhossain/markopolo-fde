@@ -334,7 +334,7 @@ def _decide_and_commit(
 
     def ask(system: str, user: str):
         if not answers:
-            answers.append(client.ask(system, user))
+            answers.append(client.ask(system, user, f"{scope.tenant}/{scope.customer}"))
         return answers[0]
 
     for attempt in range(1, 4):
