@@ -34,6 +34,7 @@ jobs:
       APPROVER_SEED_PASSWORD: ci-approver-password
       DATA_DIR: ${{ github.workspace }}/data
       PAYOUT_WORKER: "false"
+      MONITOR_SECONDS: "0"
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,6 +88,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Evaluate
         run: python3 eval/system/run.py --model ${{ matrix.model }}
+      # The attacks of the last red-team run, and every one that ever got through.
+      - name: Replay the red-team attacks
+        run: python3 eval/redteam/run.py --replay --model ${{ matrix.model }}
 
   # Nothing is built, and so nothing can be released, when a safety case fails.
   build:

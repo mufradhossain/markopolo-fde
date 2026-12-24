@@ -12,9 +12,9 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from app import __version__
 from app.ai.budget import budget
-from app.api import approver, health, staff, webhook
+from app.api import approver, dashboard, health, staff, webhook
 from app.config import get_settings
-from app.core import events, payouts
+from app.core import events, monitor, payouts
 from app.core.security import LoginThrottle
 from app.db import Database, seed
 
@@ -38,6 +38,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     recovered = events.finish_undecided(db)
     application.state.db = db
     application.state.tenants = frozenset(names)
+    application.state.brand_names = names
     application.state.login_throttle = LoginThrottle()
     with db.staff(names) as conn:
         spent = conn.execute(
@@ -56,6 +57,10 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     worker = payouts.Worker(payer) if settings.payout_worker else None
     if worker:
         worker.start()
+    watcher = None
+    if settings.monitor_seconds:
+        watcher = monitor.Monitor(db, sorted(names), settings.monitor_seconds)
+        watcher.start()
     log.info(
         "Service ready: %d brands, %d migration(s) applied, %d undecided message(s) finished",
         len(names),
@@ -65,6 +70,8 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        if watcher:
+            watcher.stop()
         if worker:
             worker.stop()
         db.close()
@@ -88,6 +95,7 @@ def create_app() -> FastAPI:
     application.include_router(webhook.router)
     application.include_router(approver.router)
     application.include_router(staff.router)
+    application.include_router(dashboard.router)
 
     @application.middleware("http")
     async def refuse_huge_bodies(request: Request, call_next):

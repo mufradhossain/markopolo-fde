@@ -43,7 +43,9 @@ def render(key: str, language: str, **context: object) -> str:
         text = REPLIES[key][language]
     except KeyError as error:
         raise KeyError(f"no reply text for {key!r} in {language!r}") from error
-    return " ".join(text.format(**context).split())
+    filled = " ".join(text.format(**context).split())
+    # "the product's", when no item is known: a Bangla word takes the ending without a hyphen.
+    return filled.replace("পণ্য-এর", "পণ্যের")
 
 
 def status_phrase(status: str, language: str) -> str:

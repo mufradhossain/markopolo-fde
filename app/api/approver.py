@@ -47,11 +47,11 @@ form.row button { margin-right: .5rem; }
 """
 
 
-def _page(title: str, body: str, status_code: int = 200) -> HTMLResponse:
+def _page(title: str, body: str, status_code: int = 200, head: str = "") -> HTMLResponse:
     document = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"<title>{html.escape(title)}</title><style>{STYLE}</style></head>"
+        f"<title>{html.escape(title)}</title><style>{STYLE}</style>{head}</head>"
         f"<body>{body}</body></html>"
     )
     return HTMLResponse(document, status_code=status_code)
@@ -257,7 +257,8 @@ def approvals(request: Request) -> HTMLResponse | RedirectResponse:
         f"<p>Signed in as <strong>{html.escape(approver['name'])}</strong>"
         f" <small>({html.escape(brands)})</small></p>",
         '<form method="post" action="/logout"><button type="submit">Sign out</button></form>',
-        '<p><a href="/audit">Audit</a> · <a href="/policies">Policies</a></p>',
+        '<p><a href="/dashboard">Dashboard</a> · <a href="/audit">Audit</a> ·'
+        ' <a href="/policies">Policies</a></p>',
         *(f'<p class="notice" role="alert">{html.escape(a["message"])}</p>' for a in alerts),
         f"<h2>Handovers ({len(handovers)})</h2>",
     ]

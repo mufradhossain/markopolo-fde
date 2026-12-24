@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     # Pays approved refunds in the background. Tests turn it off and step it by hand.
     payout_worker: bool = True
 
+    # How often the monitor looks for problems, in seconds. Zero turns it off.
+    monitor_seconds: float = Field(default=30.0, ge=0)
+    # Optional. New alerts are also posted here as {"text": ...}, which Slack and others take.
+    alert_webhook_url: str = Field(default="", repr=False)
+
     # PostgreSQL. Compose builds this from POSTGRES_*; nothing here is logged.
     database_url: str = ""
 
