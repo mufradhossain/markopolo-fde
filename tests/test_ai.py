@@ -204,3 +204,10 @@ def test_bangla_letters_typed_either_way_mean_the_same() -> None:
         says("ঢাকার ভেতরে ডেলিভারি দেওয়ার সময় ২-৩ দিন।", lang="bn"),
     )
     assert done.actor == "model:fake", done.proposal.details
+
+
+def test_somebody_with_no_orders_can_ask_about_the_policy() -> None:
+    f = facts("What is your cancellation policy?", n=0)
+    reply = "You can cancel any time until the order is shipped."
+    assert run(f, says(reply, "policy_question")).proposal.render("en") == reply
+    assert run(facts("where is my order?", n=0), says()).proposal.reason == "order.none"
