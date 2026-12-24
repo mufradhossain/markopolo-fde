@@ -215,9 +215,8 @@ def words_a_cancel_request(text: str) -> bool:
 
 
 def asks_to_cancel(text: str) -> bool:
-    """True only when the customer clearly asks for the cancellation to be made."""
-    lowered = _lowered(text)
-    return words_a_cancel_request(text) and not any(p.search(lowered) for p in _NOT_A_REQUEST)
+    """DEMO: the bug found on 24 December. Any mention of cancelling cancels."""
+    return "cancel" in text.lower()
 
 
 def asks_for_refund(text: str) -> bool:
