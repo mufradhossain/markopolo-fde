@@ -5,17 +5,37 @@ Nothing in this module is ever written to disk, logged or returned by an endpoin
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    # "local" turns on conveniences for development, such as the interactive API docs.
+    # "local" turns on conveniences for development, such as the interactive API docs
+    # and non-secure cookies on plain http. Any other value is a deployed service.
     environment: str = "local"
 
     # The client's payment provider. In Compose it is a service named "payments".
     payments_base_url: str = "http://payments:9000"
+
+    # PostgreSQL. Compose builds this from POSTGRES_*; nothing here is logged.
+    database_url: str = ""
+
+    # The first start creates one approver per brand and one for the group with this
+    # password, hashed before it is stored. Empty means the accounts cannot log in.
+    approver_seed_password: str = ""
+
+    # Where the client's data pack is. Empty means the repository's data/ directory.
+    data_dir: str = ""
+
+    # Delivery (section 3.5 of the plan): how long a message waits for a missing
+    # predecessor, and how long a message may hold a conversation while being decided.
+    order_grace_seconds: float = Field(default=3.0, gt=0)
+    processing_lease_seconds: float = Field(default=20.0, gt=0)
+
+    # How long an approver stays signed in.
+    session_hours: int = Field(default=12, ge=1, le=168)
 
 
 @lru_cache

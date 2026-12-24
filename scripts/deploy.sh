@@ -37,7 +37,9 @@ put_on_server() {
     $COMPOSE up --detach --build --remove-orphans > /tmp/fde-up.log 2>&1 || {
       tail -n 40 /tmp/fde-up.log
       exit 1
-    }"
+    }
+    # Caddy reads its file only when it starts, and Compose does not see that it changed.
+    $COMPOSE up --detach --no-deps --force-recreate caddy >> /tmp/fde-up.log 2>&1"
 }
 
 PREVIOUS=$(remote 'cd /opt/markopolo/app && git rev-parse HEAD')
