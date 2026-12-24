@@ -25,6 +25,7 @@ router = APIRouter(tags=["webhook"])
 
 DHAKA = timezone(timedelta(hours=6))
 MAX_TEXT_CHARS = 2000
+MAX_SEQ = 2**31 - 1  # the column is a 4-byte integer
 
 
 class WebhookPayload(BaseModel):
@@ -33,9 +34,17 @@ class WebhookPayload(BaseModel):
     tenant: str = Field(min_length=1, max_length=64)
     event_id: str = Field(min_length=1, max_length=128)
     from_: str = Field(alias="from", min_length=1, max_length=64)
-    seq: int = Field(ge=1)
+    seq: int = Field(ge=1, le=MAX_SEQ)
     sent_at: datetime | None = None
     text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
+
+    @field_validator("text", "event_id")
+    @classmethod
+    def no_null_character(cls, value: str) -> str:
+        # PostgreSQL cannot store it, so it is refused here and not as a server error.
+        if "\x00" in value:
+            raise ValueError("must not contain a null character")
+        return value
 
     @field_validator("text")
     @classmethod

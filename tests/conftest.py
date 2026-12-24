@@ -11,8 +11,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from psycopg import conninfo, sql
 
 from app.config import get_settings
 from app.core.security import hash_password, verify_password
@@ -31,6 +33,20 @@ MUTABLE_TABLES = (
     "orders",
     "order_loads",
 )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_database() -> None:
+    """Create the test database, and refuse to run against any other: tests empty tables."""
+    url = get_settings().database_url
+    if not url:
+        return
+    name = conninfo.conninfo_to_dict(url).get("dbname", "")
+    if "_test" not in name:
+        pytest.exit(f"refusing to empty {name!r}: the name must contain '_test'", returncode=3)
+    with psycopg.connect(conninfo.make_conninfo(url, dbname="postgres"), autocommit=True) as conn:
+        if not conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
 
 
 @pytest.fixture

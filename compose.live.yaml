@@ -6,6 +6,11 @@
 # Caddy serves the Cloudflare origin certificate and proxies to app:8000 over
 # the private egress network. Postgres and the payment mock stay unpublished.
 services:
+  app:
+    environment:
+      # Caddy is the only thing that can reach the service here, so its header is trusted.
+      FORWARDED_ALLOW_IPS: "*"
+
   caddy:
     image: caddy:2.10-alpine
     environment:

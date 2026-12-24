@@ -63,6 +63,16 @@
       "banglish": "{order_id} order ta cancel hoye geche. Ar kichu korar dorkar nai.",
       "bn": "{order_id} অর্ডারটি বাতিল করা হয়েছে। আর কিছু করার দরকার নেই।"
     },
+    "cancel_confirm": {
+      "en": "Nothing has been changed on order {order_id}. If you want it cancelled, please write: cancel {order_id}",
+      "banglish": "{order_id} order e kono poriborton kora hoy nai. Cancel korte chaile likhun: {order_id} cancel koren",
+      "bn": "{order_id} অর্ডারে কোনো পরিবর্তন করা হয়নি। বাতিল করতে চাইলে লিখুন: {order_id} বাতিল করুন"
+    },
+    "refund_confirm": {
+      "en": "No refund request has been opened for order {order_id}. If you want one, please write: refund {order_id}, and tell us what is wrong with the item.",
+      "banglish": "{order_id} er jonno kono refund request khola hoy nai. Refund chaile likhun: refund {order_id}, ar item e ki shomossha seta bolun.",
+      "bn": "{order_id} অর্ডারের জন্য কোনো রিফান্ডের অনুরোধ খোলা হয়নি। রিফান্ড চাইলে লিখুন: রিফান্ড {order_id}, আর পণ্যে কী সমস্যা সেটি জানান।"
+    },
     "cancel_already": {
       "en": "Order {order_id} was already cancelled, so there's nothing more to do.",
       "banglish": "{order_id} order ta agei cancel hoye geche, tai ar kichu korar dorkar nai.",

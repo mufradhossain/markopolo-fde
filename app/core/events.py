@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 import uuid
 from collections.abc import Iterable, Mapping
@@ -42,7 +43,16 @@ from app.core.language import detect, script_matches
 from app.core.scope import Scope
 from app.db import Database
 
-OPEN_REFUND_STATES = ("awaiting_photo", "pending_approval", "approved", "processing", "unknown")
+log = logging.getLogger(__name__)
+
+OPEN_REFUND_STATES = (
+    "awaiting_photo",
+    "pending_approval",
+    "approved",
+    "processing",
+    "failed_retryable",
+    "unknown",
+)
 CLOSED_REFUND_STATES = ("succeeded", "rejected", "withdrawn", "failed_final")
 GAP_BEFORE = "gap_before"
 
@@ -701,7 +711,8 @@ def finish_undecided(db: Database) -> int:
     so it is cleared first; if another instance is in fact running, its commit still
     checks its own lease token, writes nothing, and this instance's answer stands once.
     The list is read with the owner's rights, and each message is then decided exactly
-    as a delivery would decide it.
+    as a delivery would decide it. One message that cannot be decided is logged and left
+    for a redelivery: it must not keep the service from starting for everybody else.
     """
     with db.owner() as conn:
         conn.execute(
@@ -712,6 +723,11 @@ def finish_undecided(db: Database) -> int:
             "SELECT tenant, customer, event_id, seq, text FROM events"
             " WHERE decision_id IS NULL ORDER BY tenant, customer, seq"
         ).fetchall()
+    finished = 0
     for row in waiting:
-        ensure_decided(db, row, duplicate=False)
-    return len(waiting)
+        try:
+            ensure_decided(db, row, duplicate=False)
+            finished += 1
+        except Exception:
+            log.exception("start-up: %s/%s is still undecided", row["tenant"], row["event_id"])
+    return finished

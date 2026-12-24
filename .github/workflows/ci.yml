@@ -30,7 +30,7 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://fde:fde-test-password@localhost:5432/fde
+      DATABASE_URL: postgresql://fde:fde-test-password@localhost:5432/fde_test
       APPROVER_SEED_PASSWORD: ci-approver-password
       DATA_DIR: ${{ github.workspace }}/data
     steps:

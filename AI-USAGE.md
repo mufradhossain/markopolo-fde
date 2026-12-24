@@ -7,6 +7,8 @@ The assignment allows AI coding tools and asks for two things: say which were us
 | Tool | Used for |
 |---|---|
 | OpenCode agent, running the GLM model from Z.ai | Planning, writing code, tests and the documents in this repository |
+| OpenCode agent, running DeepSeek V4.1 Flash | Same work, including most of Phase 2 |
+| Claude Code, running Claude Opus 5.6 | Review of Phase 2 and the fixes that came from it |
 
 The candidate read every line before it was committed and can explain and change any part of it.
 
@@ -28,3 +30,4 @@ The candidate read every line before it was committed and can explain and change
 | 12 | 2026-12-24 | The first total check used an item's price only when every row of that item agreed | One wrong total made the item look as if it had two prices, which switched the check off for the whole item. A total typed as `680` for `6800` would have passed unflagged | Wrote the test for a wrong total before running the code, and it failed | Check each row against the price its other rows agree on, and flag the odd one out for a person |
 | 13 | 2026-12-24 | Wrote prompt v2's four example replies in formal, written Bangla ("দুঃখিত, … পৌঁছেছে … প্রক্রিয়া করা হচ্ছে") and dictionary-style Banglish ("Dukkhito", "shomoy"), and told the model to copy their style | The model did copy it, so every reply sounded stiff. The scoring measured accuracy and safety only, so 100% hid it | The candidate, a native Bangla speaker, read the review pages and said the replies did not sound humane | Examples drafted again by two stronger models, checked against their facts, wording chosen by the candidate; both models re-run on all 66 prompts and still 100% |
 | 14 | 2026-12-24 | The frontier models' first drafts included "you do not need to send a photo" when nobody had asked, and Google's "calm" drafts were in the same stiff register ("আন্তরিকভাবে দুঃখ প্রকাশ করছি") | A reply must not mention requirements the customer did not ask about, and the stiff register was the very thing being fixed | Read every draft against the facts of its case before showing any to the candidate | Removed those sentences; the candidate chose between the remaining drafts |
+| 15 | 2026-12-24 | The first rules engine cancelled an order whenever a message contained "cancel" | "What is your cancellation policy?" and "I don't want to cancel my order" both cancelled it. All tests passed | A review by a second model (Claude Opus 5.6), which ran questions and refusals through the rules | An action now needs a clear request; anything else is asked back. `tests/test_clear_requests.py` holds it |

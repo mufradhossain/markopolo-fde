@@ -75,8 +75,9 @@ services:
       - .:/src
     environment:
       ENVIRONMENT: local
-      # The same database the service uses. Tests reset its customer tables.
-      DATABASE_URL: postgresql://${POSTGRES_USER:-fde}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fde}
+      # Never the database the service uses: every test empties the customer tables.
+      # tests/conftest.py creates it and refuses any name without "_test".
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fde}:${POSTGRES_PASSWORD}@postgres:5432/${TEST_DB:-fde_test}
       DATA_DIR: /src/data
       # Fixed for tests only. A real deployment sets its own.
       APPROVER_SEED_PASSWORD: test-approver-password

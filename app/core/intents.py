@@ -144,6 +144,47 @@ ADDRESS_AFTER = (
 
 MAX_ADDRESS_CHARS = 200
 
+# A signal says what a message is about. It does not say the customer asked for it to be
+# done: "what is your cancellation policy?" and "I don't want to cancel" both name a
+# cancellation. An action is taken only on a clear request, and anything else is asked
+# back. Asking once too often costs a message; acting wrongly costs somebody an order.
+_BN = r"\u0980-\u09FF"
+CANCEL_REQUEST = (
+    r"(?:^|[.!?,;:\n]|\b(?:please|pls|plz|kindly|to|you|just|and|then|so|hi|hello|actually|now)\b)"
+    r"\s*cancel\b(?!\s+(?:policy|fee|charge|option|korle|kora))",
+    r"\b[a-z]{1,3}-\d{2,5}\s+cancel\b(?!\s+(?:korle|kora))",
+    r"\b(?:cancel|batil)\s+(?:kore\s+(?:den|din|dao|diben|deben|felun)|koren|korun|koro|korben"
+    r"|korte\s+chai|chai)\b",
+    r"(?:বাতিল|ক্যানসেল|ক্যান্সেল)\s*(?:করুন|করেন|করো|করে\s*(?:দিন|দেন|দাও|ফেলুন)|করতে\s*চাই|চাই)",
+)
+# Words that turn a request into a question, a condition, a report or a refusal.
+NOT_A_REQUEST = (
+    r"\b(?:not|never|don'?t|didn'?t|won'?t|if|unless|policy|why|how|did|was|na|jodi|keno|ki)\b",
+    r"\bno\s+(?:need|refund|cancel)",
+    r"\bhave\s+you\b",
+    rf"(?<![{_BN}])(?:না|নয়|যদি|কেন|কি|কী|কিভাবে|কীভাবে|নীতি|পলিসি)(?![{_BN}])",
+)
+# A refund only opens a request that a person or a photo check follows, and complaints are
+# full of "not" ("it does not work"), so only words about the refund itself hold it back.
+REFUND_NOT_ASKED = (
+    r"\b(?:policy|policies|why|how)\b",
+    r"\b(?:no|not|don'?t|never|without)\b[^.!?,;\n]{0,25}\b(?:refund|money back)\b",
+    r"\bnot\s+(?:damaged|torn|broken|expired|faulty|defective)\b",
+    r"\b(?:refund|ferot)\s+(?:chai|lagbe|dorkar)\s*(?:na|nai)\b",
+    r"\b(?:refund|ferot)\b[^.!?\n]{0,15}\b(?:kivabe|kibhabe)\b",
+    r"(?:রিফান্ড|ফেরত)\s*(?:চাই|লাগবে|দরকার)\s*(?:না|নেই)",
+    r"(?:রিফান্ড|ফেরত)[^।?!\n]{0,15}(?:কিভাবে|কীভাবে|নীতি|পলিসি)",
+)
+ADDRESS_CHANGE = re.compile(
+    r"\b(?:change|update|new|deliver|bodl\w*|poriborton)\b|বদল|পরিবর্তন|পাল্ট|নতুন"
+)
+ADDRESS_NOT_ASKED = re.compile(
+    r"\b(?:don'?t|do not|never|not)\s+(?:change|update)\b|বদল[^।?!\n]{0,10}না|পরিবর্তন[^।?!\n]{0,10}না"
+)
+
+_CANCEL_REQUEST = tuple(re.compile(p) for p in CANCEL_REQUEST)
+_NOT_A_REQUEST = tuple(re.compile(p) for p in NOT_A_REQUEST)
+_REFUND_NOT_ASKED = tuple(re.compile(p) for p in REFUND_NOT_ASKED)
 _COMPILED = {name: tuple(re.compile(p) for p in patterns) for name, patterns in SIGNALS.items()}
 _HUMAN = tuple(re.compile(p) for p in HUMAN)
 _INJECTION = tuple(re.compile(p) for p in INJECTION)
@@ -154,9 +195,28 @@ _BRANDS = {
 }
 
 
+def _lowered(text: str) -> str:
+    """Lower case, with the curly apostrophe phones type in "don\u2019t" made straight."""
+    return text.lower().replace("\u2019", "'")
+
+
+def asks_to_cancel(text: str) -> bool:
+    """True only when the customer clearly asks for the cancellation to be made."""
+    lowered = _lowered(text)
+    return any(p.search(lowered) for p in _CANCEL_REQUEST) and not any(
+        p.search(lowered) for p in _NOT_A_REQUEST
+    )
+
+
+def asks_for_refund(text: str) -> bool:
+    """False when the message asks about refunds, or says that none is wanted."""
+    lowered = _lowered(text)
+    return not any(p.search(lowered) for p in _REFUND_NOT_ASKED)
+
+
 def signals_in(text: str) -> frozenset[str]:
     """Every signal its words raise. A cancelled cancellation removes `cancel`."""
-    lowered = text.lower()
+    lowered = _lowered(text)
     found = {
         name for name, patterns in _COMPILED.items() if any(p.search(lowered) for p in patterns)
     }
@@ -214,8 +274,14 @@ def capture_address(text: str) -> str:
     A change is only made to what the customer clearly wrote, so an address is accepted
     when it follows "address to", "address:" or their Bangla equivalents, is 200
     characters at most, and contains a number: houses are found by house, road and flat
-    numbers here. Anything else is asked for again rather than guessed.
+    numbers here. Anything else is asked for again rather than guessed, and so is an
+    address in a question that never mentions a change ("is my address 12 Road 5?").
     """
+    lowered = _lowered(text)
+    if ADDRESS_NOT_ASKED.search(lowered):
+        return ""
+    if "?" in text and not ADDRESS_CHANGE.search(lowered):
+        return ""
     for pattern in _ADDRESS_AFTER:
         if match := pattern.search(text):
             candidate = _tidy(match.group("address"))

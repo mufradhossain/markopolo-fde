@@ -243,8 +243,13 @@ def _cancel(facts: Facts, signals: frozenset[str]) -> Proposal:
     if order.status == "cancelled":
         return _result(ANSWERED, "cancel.already_cancelled", templates=("cancel_already",), **base)
 
+    unclear = _result(ASKED, "cancel.unclear", templates=("cancel_confirm",), **base)
+    clear = intents.asks_to_cancel(facts.text)
+
     if facts.tenant == "bytekart":
         if order.status in BEFORE_SHIPPING:
+            if not clear:
+                return unclear
             return _result(
                 ACTED,
                 "cancel.done",
@@ -271,6 +276,8 @@ def _cancel(facts: Facts, signals: frozenset[str]) -> Proposal:
 
     if facts.tenant == "greenleaf":
         if order.payment == "COD" and order.status in BEFORE_DELIVERY:
+            if not clear:
+                return unclear
             return _result(
                 ACTED,
                 "cancel.done",
@@ -377,6 +384,8 @@ def _refund(facts: Facts, signals: frozenset[str]) -> Proposal:
 
     if facts.tenant == "aurora":
         if damaged:
+            if not intents.asks_for_refund(facts.text):
+                return _result(ASKED, "refund.unclear", templates=("refund_confirm",), **base)
             # "Damaged items: full refund or exchange. Photo required."
             keys = ["refund_awaiting_photo"]
             if order.total_bdt > APPROVAL_LIMIT_BDT:
