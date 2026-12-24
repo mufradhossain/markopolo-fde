@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 312" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1b2430">
+  <title>The path of a message through one cell</title>
+  <defs>
+    <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 7 4 0 7.2z" fill="#1f5fa8"/></marker>
+    <marker id="g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.8 7 4 0 7.2z" fill="#69737f"/></marker>
+  </defs>
+  <rect width="780" height="312" fill="#ffffff"/>
+
+  <rect x="132" y="8" width="500" height="256" rx="8" fill="#f5f8fc" stroke="#8fa3ba" stroke-dasharray="5 4"/>
+  <text x="144" y="26" font-weight="600" fill="#41536a">One cell: some of the brands, with their own database</text>
+
+  <g stroke="#1f5fa8" fill="#ffffff" stroke-width="1.2">
+    <rect x="6" y="72" width="100" height="80" rx="6"/>
+    <rect x="150" y="40" width="124" height="52" rx="6"/>
+    <rect x="150" y="116" width="124" height="52" rx="6"/>
+    <rect x="332" y="40" width="122" height="208" rx="6" fill="#e6eff9"/>
+    <rect x="494" y="40" width="130" height="128" rx="6"/>
+    <rect x="672" y="66" width="102" height="76" rx="6"/>
+  </g>
+  <g stroke="#69737f" fill="#ffffff" stroke-width="1.2">
+    <rect x="6" y="196" width="100" height="52" rx="6"/>
+    <rect x="150" y="196" width="124" height="52" rx="6"/>
+    <rect x="494" y="196" width="130" height="52" rx="6"/>
+    <rect x="672" y="196" width="102" height="52" rx="6"/>
+    <rect x="132" y="276" width="500" height="28" rx="6" fill="#f2f3f5"/>
+  </g>
+
+  <g text-anchor="middle">
+    <g font-weight="600" font-size="12.5">
+      <text x="56" y="104">Customers</text>
+      <text x="212" y="61">Webhook</text>
+      <text x="212" y="137">Sender</text>
+      <text x="393" y="62">PostgreSQL</text>
+      <text x="559" y="62">Reply workers</text>
+      <text x="723" y="92">Models</text>
+      <text x="56" y="218">Staff</text>
+      <text x="212" y="218">Staff pages</text>
+      <text x="559" y="218">Refund workers</text>
+      <text x="723" y="218">Payment</text>
+      <text x="723" y="233">provider</text>
+    </g>
+    <text x="56" y="121">on each brand's</text><text x="56" y="135">channel</text>
+    <text x="212" y="79">check signature, save</text>
+    <text x="212" y="155">each reply goes once</text>
+    <text x="393" y="88">messages in line</text>
+    <text x="393" y="110">orders</text>
+    <text x="393" y="132">policies by date</text>
+    <text x="393" y="154">replies to send</text>
+    <text x="393" y="176">refunds</text>
+    <text x="393" y="198">audit record</text>
+    <text x="393" y="232" font-size="10.5" fill="#41536a">one brand, one</text><text x="393" y="243" font-size="10.5" fill="#41536a">customer per request</text>
+    <text x="559" y="84">one customer at a</text><text x="559" y="98">time, in order</text>
+    <text x="559" y="120">rules decide,</text><text x="559" y="134">checks test the reply,</text><text x="559" y="148">templates as backup</text>
+    <text x="723" y="110">Muse first,</text><text x="723" y="124">Gemini second</text>
+    <text x="56" y="235">at each brand</text>
+    <text x="212" y="235">approvals, audit</text>
+    <text x="559" y="235">one key per order</text>
+    <text x="382" y="294">Monitoring, test customers and staged releases, across all cells</text>
+  </g>
+
+  <g fill="none" stroke="#1f5fa8" stroke-width="1.6">
+    <path d="M106 90 L128 90 L128 66 L149 66" marker-end="url(#a)"/>
+    <path d="M274 66 L331 66" marker-end="url(#a)"/>
+    <path d="M455 84 L493 84" marker-end="url(#a)" marker-start="url(#a)"/>
+    <path d="M625 104 L671 104" marker-end="url(#a)" marker-start="url(#a)"/>
+    <path d="M332 142 L275 142" marker-end="url(#a)"/>
+    <path d="M150 142 L128 142 L128 126 L107 126" marker-end="url(#a)"/>
+  </g>
+  <g fill="none" stroke="#69737f" stroke-width="1.4">
+    <path d="M106 222 L149 222" marker-end="url(#g)"/>
+    <path d="M275 222 L331 222" marker-end="url(#g)" marker-start="url(#g)"/>
+    <path d="M455 222 L493 222" marker-end="url(#g)" marker-start="url(#g)"/>
+    <path d="M625 222 L671 222" marker-end="url(#g)" marker-start="url(#g)"/>
+  </g>
+</svg>
