@@ -291,6 +291,8 @@ class Run:
             ledger_agrees=all(paid[o] == (states[o] == "succeeded") for _, o, _ in made),
             rejected_not_paid=paid[made[5][1]] == 0,
         )  # fmt: skip
+        if self.results[-1]["problems"]:
+            self.results[-1]["note"] = self.unsettled([order for _, order, _ in made])
         phone, order, _ = made[0]
         _, again = self.send("greenleaf", phone, 2, f"refund {order} again please")
         kinds = [action["type"] for action in again["actions"]]
@@ -304,6 +306,24 @@ class Run:
             every_call=any(call["kind"] == "send" for call in refund["provider_calls"]),
             phone_masked=phone not in json.dumps(trail),
         )  # fmt: skip
+
+    def unsettled(self, orders: list[str]) -> str:
+        """Everything known about these refunds, for whoever has to find out what happened."""
+        listed = ",".join(quoted(order) for order in orders)
+        rows = self.stack.rows(
+            "SELECT r.order_id, r.state, r.sends, now() - r.decided_at AS age,"
+            " r.next_at - now() AS next_in, r.lease_until - now() AS lease_left,"
+            " (SELECT json_agg(json_build_array(a.kind, a.result, a.http_status, a.latency_ms,"
+            " a.at - r.decided_at) ORDER BY a.attempt_id) FROM refund_attempts a"
+            f" WHERE a.request_id = r.request_id) AS calls FROM refund_requests r"
+            f" WHERE r.order_id IN ({listed})"
+        )
+        log = self.stack.compose("logs", "--no-log-prefix", "--tail", "4000", "app")
+        errors = [
+            line for line in log.splitlines() if re.search(r"Error|Exception|Traceback", line)
+        ]
+        paid = [r for r in self.stack.provider_refunds() if r["order_id"] in orders]
+        return json.dumps({"refunds": rows, "provider": paid, "log": errors[-10:]}, default=str)
 
     def policy_cases(self) -> None:
         boss = self.stack.session("approver@example.invalid")
