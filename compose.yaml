@@ -48,6 +48,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-fde}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fde}
       APPROVER_SEED_PASSWORD: ${APPROVER_SEED_PASSWORD:?Set APPROVER_SEED_PASSWORD in the environment or in .env}
       DATA_DIR: /data
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
       # Without a key that provider is skipped; without either the rules answer alone.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}

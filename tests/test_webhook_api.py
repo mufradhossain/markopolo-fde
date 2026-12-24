@@ -176,3 +176,33 @@ def test_events_with_an_extra_field_still_work(client: TestClient) -> None:
 def test_webhook_errors_use_the_same_exception_type_as_events() -> None:
     error = events.WebhookError(409, "detail", {"X-Test": "1"})
     assert error.status == 409 and error.detail == "detail" and error.headers == {"X-Test": "1"}
+
+
+def test_with_a_secret_only_signed_messages_are_taken(client, db, monkeypatch) -> None:
+    import hashlib
+    import hmac
+    import json
+
+    from app.config import get_settings
+
+    message = {"tenant": "aurora", "event_id": "sig", "from": "01711000001", "seq": 1}
+    body = json.dumps({**message, "text": "আমার অর্ডার কোথায়?"}).encode()
+
+    def send(content: bytes, signature: str | bytes | None) -> int:
+        headers: dict = {"Content-Type": "application/json"}
+        if signature is not None:
+            headers["X-Webhook-Signature"] = signature
+        return client.post("/webhook", content=content, headers=headers).status_code
+
+    monkeypatch.setattr(get_settings(), "webhook_secret", "shared")
+    good = "sha256=" + hmac.new(b"shared", body, hashlib.sha256).hexdigest()
+    wrong_key = "sha256=" + hmac.new(b"other", body, hashlib.sha256).hexdigest()
+    for signature in (None, "", "sha256=", wrong_key, b"sha256=\xe9"):
+        assert send(body, signature) == 401
+    assert send(body.replace(b"01711000001", b"01711000002"), good) == 401
+    with db.owner() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM events").fetchone()["n"] == 0
+    assert send(body, good) == 200
+
+    monkeypatch.setattr(get_settings(), "webhook_secret", "")
+    assert send(body, None) == 200  # off by default: the brief's events are not signed

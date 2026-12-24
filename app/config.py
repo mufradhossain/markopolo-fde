@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     # password, hashed before it is stored. Empty means the accounts cannot log in.
     approver_seed_password: str = ""
 
+    # Empty: the webhook takes any message, as the brief's sample events need. Set: every
+    # message must be signed with it (app/api/webhook.py).
+    webhook_secret: str = Field(default="", repr=False)
+
     # Where the client's data pack is. Empty means the repository's data/ directory.
     data_dir: str = ""
 

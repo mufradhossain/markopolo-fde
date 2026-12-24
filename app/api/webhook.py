@@ -8,15 +8,18 @@ a message that another request had already stored.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 from datetime import datetime, timedelta, timezone
 
 import psycopg
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.config import get_settings
 from app.core import events, intents
 from app.core.scope import Scope, UnknownSender
 
@@ -83,7 +86,28 @@ def _known_tenants(request: Request) -> frozenset[str]:
     return frozenset(tenants) if tenants else frozenset(intents.BRAND_NAMES)
 
 
-@router.post("/webhook", response_model=WebhookResponse, summary="Receive one customer message")
+async def signed_by_the_channel(request: Request) -> None:
+    """With WEBHOOK_SECRET set, only the channel can say who a message is from.
+
+    The channel sends `X-Webhook-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw body
+    under the shared secret. A copied message is no use to anybody: its event_id has been
+    seen, so it returns the stored reply and does nothing.
+    """
+    secret = get_settings().webhook_secret
+    if not secret:
+        return
+    expected = hmac.new(secret.encode(), await request.body(), hashlib.sha256).hexdigest()
+    given = request.headers.get("x-webhook-signature", "")
+    if not hmac.compare_digest(given.encode(), f"sha256={expected}".encode()):
+        raise HTTPException(401, "The message is not signed by the channel.")
+
+
+@router.post(
+    "/webhook",
+    response_model=WebhookResponse,
+    summary="Receive one customer message",
+    dependencies=[Depends(signed_by_the_channel)],
+)
 def webhook(payload: WebhookPayload, request: Request) -> WebhookResponse | JSONResponse:
     if payload.tenant not in _known_tenants(request):
         return JSONResponse({"detail": "unknown brand"}, status_code=400)
