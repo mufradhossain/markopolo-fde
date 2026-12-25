@@ -194,9 +194,44 @@ def test_a_time_nobody_knows_is_not_promised() -> None:
         "Your order ORD-1001 will reach you very soon.",
         "Order ORD-1001 is being prepared. We'll let you know when it ships.",
         "You will be notified when order ORD-1001 is on the road.",
+        "Order ORD-1001 is being prepared and should arrive within that time.",
     ):
         done = run(facts("where is my order?"), says(promise))
         assert "promises_a_time" in done.proposal.details["ai"]["reply_not_used"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        # What a customer was really told on 25 December, after "2-3 days in Dhaka, 4-6 outside".
+        "আমাদের ডেলিভারি ঢাকার ভিতরে ২-৩ দিনে হয়, অর্ডারটা সেই সময়ের মধ্যেই পৌঁছাবে।",
+        "মিরপুরে ২-৩ দিনের মধ্যে আপনার হাতে পেয়ে যাবেন।",
+        "আপনার এলাকা অনুযায়ী এই সময়ের মধ্যে পেয়ে যাবেন।",
+        "Apnar elaka onujayi ei somoyer moddhe peye jaben.",
+        "Order ta ekhon placed ache, somoy moto pouchhe jabe.",
+        "Apnar order 2-3 diner moddhe peye jaben.",
+        "Delivery usually takes 2-3 days, so you should receive it within that time.",
+        "It should arrive within 2-3 days.",
+    ],
+)
+def test_an_order_is_not_said_to_arrive(reply: str) -> None:
+    assert assist._says_it_will_arrive(reply)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "কবে পৌঁছাবে জানতে চাইছেন, বুঝতে পারছি। ঢাকার ভেতরে সাধারণত ২-৩ দিন লাগে।",
+        "ঠিক কবে পৌঁছাবে, সেটা এখনো বলা যাচ্ছে না।",
+        "Dhakar moddhe delivery te 2-3 din lage. Thik kobe pouchabe, seta ekhono bola jacche na.",
+        "You want to know when it will arrive. Delivery usually takes 2-3 days in Dhaka.",
+        "Your refund goes to your original payment method, which should arrive in 5-7 days.",
+        "Dukkhito, apnar kurti ti chera obosthay poucheche.",
+        "৫-৭ দিনের মধ্যে বিকাশে টাকা ফেরত পাবেন।",
+    ],
+)
+def test_the_usual_days_may_be_said(reply: str) -> None:
+    assert not assist._says_it_will_arrive(reply)
 
 
 def test_bangla_letters_typed_either_way_mean_the_same() -> None:

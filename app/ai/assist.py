@@ -98,6 +98,31 @@ _PROMISES = re.compile(
     r"|\bjana(?:no hobe|bo|iye d\w+)\b|জানানো হবে|জানাব|জানিয়ে দে",
     re.IGNORECASE,
 )
+# Nor may it say that an order will arrive, not even "within that time": the shop's usual days
+# are a rule, and the client's data has no delivery date.
+_ARRIVES = re.compile(
+    r"(?:\b(?:will|should|shall|is (?:expected|going) to)|'ll)\s+(?:\w+\s+)?"
+    r"(?:arrive|reach|be delivered|be with you|get to you)\b"
+    r"|\byou(?:'ll| will| should)\s+(?:\w+\s+)?(?:receive|get|have)\s+"
+    r"(?:it|your (?:order|parcel))\b"
+    r"|\bpou?n?c+h+(?:abe|be|e\s+jabe)\b|\b(?:chole|eshe|ese)\s+(?:ashbe|asbe|jabe)\b"
+    r"|\bhate\s+(?:paben|peye\s+jaben)\b"
+    r"|\bdeliver(?:y|ed)?\s+(?:kora\s+|hoye\s+)?(?:hobe|jabe|paben|peye\s+jaben)\b"
+    r"|\b(?:order|parcel)\w*\s+(?:\S+\s+){0,4}(?:ashbe|asbe|paben|peye\s+jaben)\b"
+    r"|\b(?:somoy|din)\w*\s+(?:moddhe|modhye|bhitore|vitore)\S*\s+(?:\S+\s+){0,3}"
+    r"(?:ashbe|asbe|paben|peye\s+jaben)\b"
+    + unicodedata.normalize(
+        "NFC",
+        r"|পৌঁছা?বে|পৌঁছে\s*যাবে|(?:চলে|এসে)\s*(?:আসবে|যাবে)|হাতে\s*(?:পাবেন|পেয়ে\s*যাবেন)"
+        r"|ডেলিভারি?\s*(?:করা\s*|হয়ে\s*)?(?:হবে|যাবে|পাবেন|পেয়ে\s*যাবেন)"
+        r"|(?:অর্ডার|পার্সেল)\S*\s+(?:\S+\s+){0,4}(?:আসবে|পাবেন|পেয়ে\s*যাবেন)"
+        r"|(?:সময়|দিন)\S*\s+(?:মধ্যে|ভেতরে?|ভিতরে?)\S*\s+(?:\S+\s+){0,3}(?:আসবে|পাবেন|পেয়ে\s*যাবেন)",
+    ),
+    re.IGNORECASE,
+)
+# "You want to know when it will arrive" promises nothing.
+_ASKS_WHEN = re.compile(r"\b(?:when|once|until|kobe|kokhon|jokhon)\b|কবে|কখন|যখন", re.IGNORECASE)
+_MONEY = re.compile(r"\b(?:refund|money|taka|payment|bkash)|রিফান্ড|টাকা|ফেরত|বিকাশ", re.IGNORECASE)
 _STATUS_WORDS = {
     "placed": r"$^",
     "packed": r"\bpacked\b|\bpack (?:hoye|kora)|প্যাক",
@@ -112,6 +137,16 @@ class Assisted:
     proposal: rules.Proposal
     facts: rules.Facts
     actor: str = "rules"
+
+
+def _says_it_will_arrive(reply: str) -> bool:
+    for sentence in re.split(r"[.!?।\n]+", unicodedata.normalize("NFC", reply)):
+        if _MONEY.search(sentence):
+            continue  # The days a refund takes are in the policy.
+        for clause in re.split(r"[,;:—]+", sentence):
+            if _ARRIVES.search(clause) and not _ASKS_WHEN.search(clause):
+                return True
+    return False
 
 
 def assist(facts: rules.Facts, policy_text: str, ask: Callable = client.ask) -> Assisted:
@@ -211,7 +246,7 @@ def problems_with(
     if len(reply) > 900:
         problems.append("too_long")
 
-    if _PROMISES.search(reply):
+    if _PROMISES.search(reply) or (proposal.order_id and _says_it_will_arrive(reply)):
         problems.append("promises_a_time")
 
     order = next((o for o in facts.orders if o.order_id == proposal.order_id), None)
