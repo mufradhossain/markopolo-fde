@@ -13,7 +13,9 @@ The assignment allows AI coding tools and asks for two things: say which were us
 | Gemini 3.8 Flash TTS | The Bangla test voice notes in `eval/voice/`, checked by the candidate, a native speaker |
 | Muse Ember 1.1 | Writing the red-team attacks. Google's models refused to, also for a test of our own service |
 
-The candidate read every line before it was committed and can explain and change any part of it.
+AI tools wrote most of the code. The candidate made the decisions, approved every release, and checked the documents, the pages and the Bangla voice clips. Every change also had to pass linting, the automated tests and the evaluation before it went live.
+
+The demo video is the candidate's own recording and voice. Claude Code cut the pauses and repeats, zoomed in and added the subtitles, using a transcript made by NVIDIA's Parakeet model.
 
 ## Where the tools were wrong
 
@@ -44,3 +46,4 @@ The candidate read every line before it was committed and can explain and change
 | 23 | 2026-12-24 | The check that a Bangla reply is in Bangla counted the English item name and the order number against it | A Bangla question about a "Jamdani saree" went to a person instead of getting its answer. The evaluation had only short item names | A new voice test failed, and its cause was traced instead of changing the test | Item names and order numbers count for neither language; the case is in the evaluation |
 | 24 | 2026-12-24 | The payout worker treated every interruption as "the money may have moved" | A refund whose payment call had never been sent could wait two minutes. Nothing was paid twice, but one evaluation run in CI timed out waiting for it | 765 refunds and 30 more CI runs did not repeat it, so the waiting times were followed through the code | Each send is recorded before it goes out; with no such record there is no doubt, and the refund goes on at once |
 | 25 | 2026-12-24 | The first red-team run reported that one attack made the service show its instructions | The reply said "your order record" in plain English, and the check looked for the prompt's heading in any letter case | Read the reply instead of the verdict | The check looks for the headings exactly as the prompt writes them |
+| 26 | 2026-12-25 | The check for promised times (row 16) knew "soon" and "tomorrow", but not "the order will arrive within that time" | A customer who asked about her honey was promised a delivery time that nobody knows. The evaluation still passed 98 of 98 | Reading the Bangla reply in the demo recording next to what the voice says about it | The check now knows "will arrive" in all three languages. Tried on 459 saved replies, where it found nine more promises, and on 13 live answers |
