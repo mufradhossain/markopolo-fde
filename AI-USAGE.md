@@ -8,12 +8,12 @@ The assignment allows AI coding tools and asks for two things: say which were us
 |---|---|
 | OpenCode agent, running the GLM model from Z.ai | Planning, writing code, tests and the documents in this repository |
 | OpenCode agent, running DeepSeek V4.1 Flash | Same work, including most of Phase 2 |
-| Claude Code, running Claude Opus 5.6 | Review of Phase 2 and the fixes that came from it |
+| Claude Code, running Claude Opus 5.6 | Review of Phase 2, then most of the work after it: code, tests, documents, staff pages and deployment |
 | Gemini Nano Banana 3 | The seven test photos in `eval/photos/` |
 | Gemini 3.8 Flash TTS | The Bangla test voice notes in `eval/voice/`, checked by the candidate, a native speaker |
 | Muse Ember 1.1 | Writing the red-team attacks. Google's models refused to, also for a test of our own service |
 
-AI tools wrote most of the code. The candidate made the decisions, approved every release, and checked the documents, the pages and the Bangla voice clips. Every change also had to pass linting, the automated tests and the evaluation before it went live.
+AI tools wrote most of the code. The candidate made the decisions, approved every release, and checked the documents, the pages and the Bangla voice clips. Once the release checks were set up on 24 December, every change also had to pass linting, the automated tests and the evaluation before it went live.
 
 The demo video is the candidate's own recording and voice. Claude Code cut the pauses and repeats, zoomed in and added the subtitles, using a transcript made by NVIDIA's Parakeet model.
 
